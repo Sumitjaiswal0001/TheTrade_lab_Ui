@@ -35,7 +35,7 @@
                 <div class="input-group">
                   <span class="input-group-text terminal-input-addon"><i class="bi bi-person"></i></span>
                   <input type="text" class="form-control terminal-input" name="UserName" #UserName="ngModel"
-                         placeholder="Enter username" [(ngModel)]="Staff.UserName" id="yourUsername" required>
+                         placeholder="Enter username" autocomplete="username" [(ngModel)]="Staff.UserName" id="yourUsername" required>
                 </div>
               </div>
 
@@ -44,7 +44,7 @@
                 <div class="input-group">
                   <span class="input-group-text terminal-input-addon"><i class="bi bi-shield-lock"></i></span>
                   <input type="password" class="form-control terminal-input" name="LoginPassword"
-                         placeholder="Enter password" id="yourPassword" #LoginPassword="ngModel"
+                         placeholder="Enter password" autocomplete="current-password" id="yourPassword" #LoginPassword="ngModel"
                          [(ngModel)]="Staff.LoginPassword" required>
                 </div>
               </div>
