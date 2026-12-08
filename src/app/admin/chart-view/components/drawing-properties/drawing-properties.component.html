@@ -1,0 +1,111 @@
+<div class="properties-bar shadow-xl" *ngIf="selectedItem">
+  <!-- Title / Badge -->
+  <div class="properties-title">
+    <span class="tool-name" [class.text-emerald]="selectedItem.type === 'long_position'" [class.text-coral]="selectedItem.type === 'short_position'">
+      {{ selectedItem.type.replace('_', ' ') | uppercase }}
+    </span>
+  </div>
+
+  <div class="prop-divider"></div>
+
+  <!-- Position-Specific Interactive Controls -->
+  <ng-container *ngIf="isPositionTool">
+    <!-- Flip BUY / SELL -->
+    <button class="action-btn flip-btn" (click)="flipDirection()" title="Flip Direction (BUY / SELL)">
+      <i class="bi bi-arrow-left-right me-1"></i>
+      <span>{{ isLong ? 'Switch to SELL' : 'Switch to BUY' }}</span>
+    </button>
+
+    <div class="prop-divider"></div>
+
+    <!-- Numerical Exact Price Inputs -->
+    <div class="pos-inputs-group">
+      <div class="pos-input-item">
+        <span class="pos-input-lbl text-blue">Entry</span>
+        <input type="number" step="any" class="pos-number-input" [(ngModel)]="entryPrice" />
+      </div>
+
+      <div class="pos-input-item">
+        <span class="pos-input-lbl text-emerald">TP</span>
+        <input type="number" step="any" class="pos-number-input" [(ngModel)]="targetPrice" />
+      </div>
+
+      <div class="pos-input-item">
+        <span class="pos-input-lbl text-coral">SL</span>
+        <input type="number" step="any" class="pos-number-input" [(ngModel)]="stopPrice" />
+      </div>
+
+      <div class="pos-input-item">
+        <span class="pos-input-lbl text-muted">Lots</span>
+        <input type="number" step="0.01" min="0.01" class="pos-number-input" style="width: 48px;" [(ngModel)]="lotSize" />
+      </div>
+    </div>
+
+    <div class="prop-divider"></div>
+
+    <!-- Live Position Metrics Summary -->
+    <div class="pos-metrics-badge" *ngIf="positionMetrics">
+      <span class="badge-item rr-tag">1:{{ positionMetrics.rrRatio }}</span>
+      <ng-container *ngIf="positionMetrics.isAvailable">
+        <span class="badge-item text-emerald">+${{ positionMetrics.monetaryReward }}</span>
+        <span class="badge-item text-coral">-${{ positionMetrics.monetaryRisk }}</span>
+        <span class="badge-item text-muted" title="{{ instrumentSpecs.name }}">{{ instrumentSpecs.contractSize }}x</span>
+      </ng-container>
+      <ng-container *ngIf="!positionMetrics.isAvailable">
+        <span class="badge-item text-warning" title="Broker contract specifications unavailable for this symbol">Specs Unavailable</span>
+      </ng-container>
+    </div>
+
+    <div class="prop-divider"></div>
+  </ng-container>
+
+  <!-- Color Swatches (Standard tools) -->
+  <div class="color-swatches" *ngIf="!isPositionTool">
+    <button 
+      *ngFor="let c of colorSwatches" 
+      class="color-btn" 
+      [style.background]="c" 
+      [class.selected]="selectedItem.properties.color === c"
+      (click)="setColor(c)">
+    </button>
+  </div>
+
+  <div class="prop-divider" *ngIf="!isPositionTool"></div>
+
+  <!-- Line Width -->
+  <div class="width-selector" *ngIf="!isPositionTool">
+    <button class="width-btn" [class.active]="selectedItem.properties.lineWidth === 1" (click)="setLineWidth(1)">1px</button>
+    <button class="width-btn" [class.active]="selectedItem.properties.lineWidth === 2" (click)="setLineWidth(2)">2px</button>
+    <button class="width-btn" [class.active]="selectedItem.properties.lineWidth === 3" (click)="setLineWidth(3)">3px</button>
+  </div>
+
+  <div class="prop-divider" *ngIf="!isPositionTool"></div>
+
+  <!-- Line Style -->
+  <div class="style-selector" *ngIf="!isPositionTool">
+    <button class="style-btn" [class.active]="selectedItem.properties.lineStyle === 'solid'" (click)="setLineStyle('solid')">Solid</button>
+    <button class="style-btn" [class.active]="selectedItem.properties.lineStyle === 'dashed'" (click)="setLineStyle('dashed')">Dash</button>
+  </div>
+
+  <div class="prop-divider" *ngIf="!isPositionTool"></div>
+
+  <!-- Duplicate Drawing Tool -->
+  <button class="action-btn" (click)="duplicateDrawing()" title="Duplicate Selected Tool">
+    <i class="bi bi-copy"></i>
+  </button>
+
+  <!-- Lock Toggle -->
+  <button class="action-btn" [class.active]="selectedItem.isLocked" (click)="toggleLock()" title="Lock / Unlock Drawing">
+    <i [class]="selectedItem.isLocked ? 'bi bi-lock-fill text-warning' : 'bi bi-unlock'"></i>
+  </button>
+
+  <!-- Delete -->
+  <button class="action-btn text-danger" (click)="deleteDrawing()" title="Delete Selected Drawing">
+    <i class="bi bi-trash"></i>
+  </button>
+
+  <!-- Close / Deselect -->
+  <button class="action-btn" (click)="closeToolbar()" title="Done / Hide Toolbar (Esc)">
+    <i class="bi bi-x-lg"></i>
+  </button>
+</div>

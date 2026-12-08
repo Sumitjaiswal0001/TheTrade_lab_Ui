@@ -1,0 +1,128 @@
+<div class="drawing-toolbar-wrapper">
+  <!-- Cursor / Select -->
+  <button 
+    class="tool-btn" 
+    [class.active]="activeTool === 'cursor'" 
+    (click)="selectTool('cursor')" 
+    title="Cursor / Select Tool (V)">
+    <i class="bi bi-cursor-fill"></i>
+  </button>
+
+  <div class="tool-divider"></div>
+
+  <!-- Lines Category -->
+  <div class="tool-dropdown-container">
+    <button 
+      class="tool-btn" 
+      [class.active]="activeTool === 'trendline' || activeTool === 'horizontal_line' || activeTool === 'ray' || activeTool === 'parallel_channel' || activeTool === 'support_resistance'" 
+      (click)="toggleDropdown('lines')"
+      title="Trendlines & Levels">
+      <i class="bi bi-slash-lg"></i>
+      <span class="dropdown-caret">&#9656;</span>
+    </button>
+    <div class="tool-menu" *ngIf="activeDropdown === 'lines'">
+      <div class="tool-menu-header">Lines & Channels</div>
+      <button *ngFor="let t of lineTools" class="tool-menu-item" (click)="selectTool(t.id)">
+        <i [class]="'bi ' + t.icon"></i>
+        <span>{{ t.label }}</span>
+        <kbd *ngIf="t.shortcut">{{ t.shortcut }}</kbd>
+      </button>
+    </div>
+  </div>
+
+  <!-- Fibonacci Category -->
+  <div class="tool-dropdown-container">
+    <button 
+      class="tool-btn" 
+      [class.active]="activeTool === 'fib_retracement' || activeTool === 'fib_extension' || activeTool === 'fib_fan'" 
+      (click)="toggleDropdown('fib')"
+      title="Fibonacci Tools">
+      <i class="bi bi-grid-1x2"></i>
+      <span class="dropdown-caret">&#9656;</span>
+    </button>
+    <div class="tool-menu" *ngIf="activeDropdown === 'fib'">
+      <div class="tool-menu-header">Fibonacci</div>
+      <button *ngFor="let t of fibTools" class="tool-menu-item" (click)="selectTool(t.id)">
+        <i [class]="'bi ' + t.icon"></i>
+        <span>{{ t.label }}</span>
+        <kbd *ngIf="t.shortcut">{{ t.shortcut }}</kbd>
+      </button>
+    </div>
+  </div>
+
+  <!-- Geometric Shapes Category -->
+  <div class="tool-dropdown-container">
+    <button 
+      class="tool-btn" 
+      [class.active]="activeTool === 'rectangle' || activeTool === 'ellipse' || activeTool === 'arrow' || activeTool === 'brush' || activeTool === 'text'" 
+      (click)="toggleDropdown('shapes')"
+      title="Shapes & Annotations">
+      <i class="bi bi-bounding-box-circles"></i>
+      <span class="dropdown-caret">&#9656;</span>
+    </button>
+    <div class="tool-menu" *ngIf="activeDropdown === 'shapes'">
+      <div class="tool-menu-header">Geometric Shapes</div>
+      <button *ngFor="let t of shapeTools" class="tool-menu-item" (click)="selectTool(t.id)">
+        <i [class]="'bi ' + t.icon"></i>
+        <span>{{ t.label }}</span>
+        <kbd *ngIf="t.shortcut">{{ t.shortcut }}</kbd>
+      </button>
+    </div>
+  </div>
+
+  <!-- Position Planning Category (1-Click Long/Short R:R + Menu) -->
+  <button
+    class="tool-btn"
+    [class.active]="activeTool === 'long_position'"
+    (click)="selectTool('long_position')"
+    title="Long Position R:R Tool (L)">
+    <i class="bi bi-arrow-up-circle-fill text-success"></i>
+  </button>
+  <button
+    class="tool-btn"
+    [class.active]="activeTool === 'short_position'"
+    (click)="selectTool('short_position')"
+    title="Short Position R:R Tool (S)">
+    <i class="bi bi-arrow-down-circle-fill text-danger"></i>
+  </button>
+  <div class="tool-dropdown-container">
+    <button 
+      class="tool-btn" 
+      [class.active]="activeTool === 'long_position' || activeTool === 'short_position'" 
+      (click)="toggleDropdown('position')"
+      title="Position Risk/Reward Planning">
+      <i class="bi bi-shield-shaded"></i>
+      <span class="dropdown-caret">&#9656;</span>
+    </button>
+    <div class="tool-menu" *ngIf="activeDropdown === 'position'">
+      <div class="tool-menu-header">Position Risk Planning</div>
+      <button *ngFor="let t of positionTools" class="tool-menu-item" (click)="selectTool(t.id)">
+        <i [class]="'bi ' + t.icon"></i>
+        <span>{{ t.label }}</span>
+        <kbd *ngIf="t.shortcut">{{ t.shortcut }}</kbd>
+      </button>
+    </div>
+  </div>
+
+  <!-- Measurement (Ruler) -->
+  <button 
+    class="tool-btn" 
+    [class.active]="activeTool === 'measure_ruler'" 
+    (click)="selectTool('measure_ruler')" 
+    title="Price & Bar Measurement (M)">
+    <i class="bi bi-rulers"></i>
+  </button>
+
+  <div class="tool-divider"></div>
+
+  <!-- History & Clear -->
+  <button class="tool-btn" [disabled]="!canUndo" (click)="onUndo()" title="Undo (Ctrl+Z)">
+    <i class="bi bi-arrow-counterclockwise"></i>
+  </button>
+  <button class="tool-btn" [disabled]="!canRedo" (click)="onRedo()" title="Redo (Ctrl+Y)">
+    <i class="bi bi-arrow-clockwise"></i>
+  </button>
+  <button class="tool-btn text-danger" (click)="onClear()" title="Clear All Drawings">
+    <i class="bi bi-trash3"></i>
+  </button>
+</div>

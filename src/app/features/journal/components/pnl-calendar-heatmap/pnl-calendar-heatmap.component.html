@@ -1,0 +1,180 @@
+<div class="pnl-calendar-container p-3 rounded shadow-sm" style="background: #151C2C; border: 1px solid #1E293B;">
+
+  <!-- Header Controls & KPIs -->
+  <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-calendar3 text-info fs-5"></i>
+      <div>
+        <h6 class="text-white m-0 fw-bold">{{ currentMonthLabel }}</h6>
+        <span class="text-muted small">Monthly Realized PnL Heatmap & Win Rate Performance</span>
+      </div>
+    </div>
+
+    <!-- Month Navigation Buttons -->
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-sm btn-outline-secondary" (click)="previousMonth()" title="Previous Month">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+      <button class="btn btn-sm btn-outline-info font-mono" (click)="goToToday()">Today</button>
+      <button class="btn btn-sm btn-outline-secondary" (click)="nextMonth()" title="Next Month">
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Monthly Metric Strip -->
+  <div class="row g-2 mb-3 font-mono">
+    <div class="col-6 col-md-3">
+      <div class="stat-pill p-2 rounded text-center" style="background: #0B0F19; border: 1px solid #1E293B;">
+        <span class="text-muted d-block small text-uppercase">Month Net PnL</span>
+        <span class="fs-6 fw-bold" [ngClass]="stats.totalPnL >= 0 ? 'text-positive' : 'text-negative'">
+          {{ stats.totalPnL >= 0 ? '+' : '' }}${{ stats.totalPnL | number:'1.2-2' }}
+        </span>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-pill p-2 rounded text-center" style="background: #0B0F19; border: 1px solid #1E293B;">
+        <span class="text-muted d-block small text-uppercase">Win Days / Loss Days</span>
+        <span class="fs-6 fw-bold text-white">
+          <span class="text-positive">{{ stats.winningDays }}W</span> - <span class="text-negative">{{ stats.losingDays }}L</span>
+        </span>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-pill p-2 rounded text-center" style="background: #0B0F19; border: 1px solid #1E293B;">
+        <span class="text-muted d-block small text-uppercase">Trade Win Rate</span>
+        <span class="fs-6 fw-bold text-info">{{ stats.winRatePct }}% ({{ stats.winningTrades }}/{{ stats.totalTrades }})</span>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-pill p-2 rounded text-center" style="background: #0B0F19; border: 1px solid #1E293B;">
+        <span class="text-muted d-block small text-uppercase">Profit Factor</span>
+        <span class="fs-6 fw-bold text-warning">{{ stats.profitFactor | number:'1.2-2' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Calendar Grid Header & Cells with Responsive Horizontal Scroll Container -->
+  <div class="calendar-scroll-wrapper">
+    <div class="calendar-grid">
+      <div class="weekday-header text-center py-1 text-muted small fw-bold font-mono" *ngFor="let dayName of weekDays">
+        {{ dayName }}
+      </div>
+
+      <!-- Calendar Cells -->
+      <div *ngFor="let day of calendarDays"
+           class="calendar-cell p-2 rounded font-mono position-relative transition-all"
+           [class.not-current-month]="!day.isCurrentMonth"
+           [class.today-cell]="day.isToday"
+           [class.has-trades]="day.hasTrades"
+           [style.backgroundColor]="day.colorIntensity"
+           (click)="onSelectDay(day)"
+           [title]="day.hasTrades ? (day.dayNumber + ': $' + day.dailyPnL + ' (' + day.tradeCount + ' trades)') : ''">
+        
+        <!-- Top Row: Day Number & Trade Count Badge -->
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="day-number fw-bold" [class.text-muted]="!day.isCurrentMonth" [class.text-white]="day.isCurrentMonth">
+            {{ day.dayNumber }}
+          </span>
+          <span *ngIf="day.hasTrades" class="badge rounded-pill text-dark fw-bold px-1 py-0"
+                style="font-size: 0.65rem; background: rgba(255, 255, 255, 0.85);">
+            {{ day.tradeCount }}
+          </span>
+        </div>
+
+        <!-- Center: Daily PnL -->
+        <div *ngIf="day.hasTrades" class="daily-pnl text-center my-1 fw-bold fs-7"
+             [ngClass]="day.dailyPnL > 0 ? 'text-positive' : (day.dailyPnL < 0 ? 'text-negative' : 'text-secondary')">
+          {{ day.dailyPnL > 0 ? '+' : (day.dailyPnL < 0 ? '-' : '') }}${{ (day.dailyPnL < 0 ? -day.dailyPnL : day.dailyPnL) | number:'1.0-0' }}
+        </div>
+
+        <!-- Bottom: Win Rate indicator -->
+        <div *ngIf="day.hasTrades" class="win-rate-indicator text-center small text-muted" style="font-size: 0.65rem;">
+          {{ day.winRate }}% WR
+        </div>
+
+        <div *ngIf="!day.hasTrades && day.isCurrentMonth && !day.isWeekend" class="no-activity text-center small text-muted py-2" style="font-size: 0.65rem; opacity: 0.3;">
+          &mdash;
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day Inspection Modal / Overlay -->
+  <div *ngIf="showDayModal && selectedDay" class="modal fade show d-block" tabindex="-1" style="background: rgba(0, 0, 0, 0.75);">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content shadow-lg font-mono text-light" style="background: #151C2C; border: 1px solid #1E293B;">
+        <div class="modal-header border-secondary">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-calendar-check text-info fs-5"></i>
+            <div>
+              <h5 class="modal-title m-0 fw-bold">Day Breakdown: {{ selectedDay.date | date:'mediumDate' }}</h5>
+              <span class="small" [ngClass]="selectedDay.dailyPnL >= 0 ? 'text-positive' : 'text-negative'">
+                Net Realized: {{ selectedDay.dailyPnL >= 0 ? '+' : '' }}${{ selectedDay.dailyPnL | number:'1.2-2' }} &bull; {{ selectedDay.tradeCount }} Trades ({{ selectedDay.winRate }}% WR)
+              </span>
+            </div>
+          </div>
+          <button type="button" class="btn-close btn-close-white" (click)="closeDayModal()"></button>
+        </div>
+
+        <div class="modal-body p-3">
+          <div class="table-responsive">
+            <table class="table table-dark table-hover table-sm align-middle m-0" style="background: transparent;">
+              <thead class="text-muted small">
+                <tr>
+                  <th>Ticket</th>
+                  <th>Symbol</th>
+                  <th>Side</th>
+                  <th>Volume</th>
+                  <th>Entry</th>
+                  <th>Exit</th>
+                  <th>Session</th>
+                  <th>R:R</th>
+                  <th>Net PnL</th>
+                  <th>Mistake / Tag</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let t of selectedDay.trades">
+                  <td class="text-muted small">#{{ t.ticketId || t.TicketId || t.tradeId || t.TradeId }}</td>
+                  <td class="fw-bold text-white">{{ t.symbol || t.Symbol }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="(t.tradeType === 'BUY' || t.tradeType === 1 || t.TradeType === 1) ? 'bg-success text-dark' : 'bg-danger text-white'">
+                      {{ (t.tradeType === 'BUY' || t.tradeType === 1 || t.TradeType === 1) ? 'BUY' : 'SELL' }}
+                    </span>
+                  </td>
+                  <td>{{ t.volume || t.Volume }}L</td>
+                  <td>${{ (t.openPrice || t.OpenPrice) | number:'1.2-2' }}</td>
+                  <td>${{ (t.closePrice || t.ClosePrice) | number:'1.2-2' }}</td>
+                  <td>
+                    <span class="badge bg-secondary text-dark">{{ t.sessionName || t.SessionName || 'New York' }}</span>
+                  </td>
+                  <td>
+                    <span *ngIf="t.rMultiple || t.RMultiple" class="badge" [ngClass]="(t.rMultiple || t.RMultiple) >= 2 ? 'bg-info text-dark' : 'bg-secondary text-white'">
+                      {{ t.rMultiple || t.RMultiple }}R
+                    </span>
+                    <span *ngIf="!(t.rMultiple || t.RMultiple)" class="text-muted small">&mdash;</span>
+                  </td>
+                  <td class="fw-bold" [ngClass]="(t.netProfit || t.NetProfit) >= 0 ? 'text-positive' : 'text-negative'">
+                    {{ (t.netProfit || t.NetProfit) >= 0 ? '+' : '' }}${{ (t.netProfit || t.NetProfit) | number:'1.2-2' }}
+                  </td>
+                  <td>
+                    <span *ngIf="t.mistakeTag || t.Notes" class="badge bg-warning text-dark small">
+                      {{ t.mistakeTag || (t.Notes && t.Notes.includes('[Mistake:') ? t.Notes.split('[Mistake:')[1].split(']')[0] : 'None') }}
+                    </span>
+                    <span *ngIf="!(t.mistakeTag || (t.Notes && t.Notes.includes('[Mistake:')))" class="text-muted small">&mdash;</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeDayModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

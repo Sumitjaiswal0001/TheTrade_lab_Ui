@@ -1,0 +1,111 @@
+<div class="correlation-heatmap-wrapper p-3 rounded" style="background: #151C2C; border: 1px solid #1E293B; font-family: 'JetBrains Mono', monospace;">
+  
+  <!-- Heatmap Top Bar with Axis Switchers -->
+  <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-grid-3x3-gap-fill text-info"></i>
+      <strong class="text-white small">Multi-Variable Performance Correlation Heatmap</strong>
+    </div>
+
+    <!-- Dimension Controls -->
+    <div class="d-flex align-items-center gap-2">
+      <!-- Row Dimension Switcher -->
+      <div class="btn-group btn-group-sm" role="group">
+        <button type="button" class="btn btn-xs"
+                [ngClass]="rowDimension === 'emotion' ? 'btn-info text-dark fw-bold' : 'btn-dark text-muted'"
+                (click)="setRowDimension('emotion')">
+          Emotion Axis
+        </button>
+        <button type="button" class="btn btn-xs"
+                [ngClass]="rowDimension === 'mistake' ? 'btn-info text-dark fw-bold' : 'btn-dark text-muted'"
+                (click)="setRowDimension('mistake')">
+          Mistake Axis
+        </button>
+      </div>
+
+      <span class="text-muted small">&times;</span>
+
+      <!-- Column Dimension Switcher -->
+      <div class="btn-group btn-group-sm" role="group">
+        <button type="button" class="btn btn-xs"
+                [ngClass]="colDimension === 'session' ? 'btn-info text-dark fw-bold' : 'btn-dark text-muted'"
+                (click)="setColDimension('session')">
+          Sessions
+        </button>
+        <button type="button" class="btn btn-xs"
+                [ngClass]="colDimension === 'asset' ? 'btn-info text-dark fw-bold' : 'btn-dark text-muted'"
+                (click)="setColDimension('asset')">
+          Assets
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Heatmap Grid Table -->
+  <div class="table-responsive">
+    <table class="table table-dark table-bordered text-center align-middle m-0" style="background: #0B0F19; border-color: #1E293B; font-size: 0.75rem;">
+      <thead>
+        <tr>
+          <th style="background: #151C2C; width: 140px; color: #64748B;">{{ rowDimension | uppercase }} \ {{ colDimension | uppercase }}</th>
+          <th *ngFor="let col of colKeys" style="background: #151C2C; color: #F3F4F6;">
+            {{ col }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of matrix; let r = index">
+          <!-- Row Header -->
+          <td class="text-start fw-bold" style="background: #151C2C; color: #94A3B8;">
+            {{ rowKeys[r] }}
+          </td>
+
+          <!-- Matrix Cell -->
+          <td *ngFor="let cell of row"
+              [style.backgroundColor]="cell.colorIntensity"
+              (mouseenter)="hoveredCell = cell"
+              (mouseleave)="hoveredCell = null"
+              style="cursor: pointer; transition: transform 0.15s ease;">
+            
+            <div class="d-flex flex-column py-1">
+              <span class="fw-bold" [ngClass]="cell.totalPnL >= 0 ? 'text-positive' : 'text-negative'">
+                {{ cell.totalPnL >= 0 ? '+' : '' }}${{ cell.totalPnL | number:'1.0-0' }}
+              </span>
+              <span class="text-muted" style="font-size: 0.65rem;">
+                {{ cell.totalTrades }} trades &bull; {{ cell.winRate }}% WR
+              </span>
+            </div>
+
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Cell Hover Detail Footer -->
+  <div class="mt-2 pt-2 border-top border-secondary d-flex justify-content-between align-items-center text-muted" style="font-size: 0.7rem;">
+    <div>
+      <span *ngIf="hoveredCell">
+        Selected: <strong class="text-white">{{ hoveredCell.rowKey }}</strong> &bull; <strong class="text-white">{{ hoveredCell.colKey }}</strong>: 
+        <span [ngClass]="hoveredCell.totalPnL >= 0 ? 'text-positive' : 'text-negative'">
+          {{ hoveredCell.totalPnL >= 0 ? '+' : '' }}${{ hoveredCell.totalPnL }}
+        </span> ({{ hoveredCell.winRate }}% Win Rate, Avg R: {{ hoveredCell.avgRMultiple }}R)
+      </span>
+      <span *ngIf="!hoveredCell">
+        Hover over any matrix cell to inspect cross-correlation statistics.
+      </span>
+    </div>
+
+    <!-- Legend -->
+    <div class="d-flex align-items-center gap-3">
+      <div class="d-flex align-items-center gap-1">
+        <span class="d-inline-block rounded" style="width: 10px; height: 10px; background: #00D6A3;"></span>
+        <span>Net Positive</span>
+      </div>
+      <div class="d-flex align-items-center gap-1">
+        <span class="d-inline-block rounded" style="width: 10px; height: 10px; background: #FF5D73;"></span>
+        <span>Net Negative</span>
+      </div>
+    </div>
+  </div>
+
+</div>

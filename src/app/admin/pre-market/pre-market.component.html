@@ -1,0 +1,346 @@
+<main id="main" class="main">
+  <!-- Top Navigation & Action Strip -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom border-secondary border-opacity-25">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge bg-primary-subtle text-primary border border-primary border-opacity-25 font-mono px-2 py-0" style="font-size: 0.72rem;">DAILY DISCIPLINE</span>
+        <span class="text-muted small font-mono">PRE-SESSION BLUEPRINT</span>
+      </div>
+      <h4 class="font-mono fw-bold text-white mb-1">
+        <i class="bi bi-compass text-info me-2"></i> Pre-Market Plan
+      </h4>
+      <p class="text-secondary small mb-0">Prepare daily bias, key levels, economic events, and trade game plans.</p>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+      <!-- Account Dropdown -->
+      <div class="d-flex align-items-center gap-2 bg-dark px-3 py-1 rounded border border-secondary">
+        <label class="text-secondary small font-mono d-none d-sm-inline mb-0"><i class="bi bi-wallet2 me-1"></i> Account:</label>
+        <select class="form-select form-select-sm bg-transparent text-white border-0 font-mono shadow-none" [(ngModel)]="selectedAccountId" (change)="onAccountChange()">
+          <option *ngFor="let acc of tradingAccounts" [value]="acc.TradingAccountId">
+            {{ acc.AccountName }} ({{ acc.Broker }})
+          </option>
+        </select>
+      </div>
+
+      <!-- Log New Plan Button (Opens sliding panel from right) -->
+      <button type="button" class="btn btn-primary btn-sm font-mono fw-bold d-flex align-items-center gap-2 px-3 py-2 shadow-sm" (click)="openCreatePanel()">
+        <i class="bi bi-plus-lg"></i>
+        <span>Create Plan</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="dataLoading" class="text-center py-5">
+    <div class="spinner-border text-info" role="status"></div>
+    <p class="text-secondary small mt-2 font-mono">Loading pre-market plans...</p>
+  </div>
+
+  <!-- Empty State (Modern Institutional Layout) -->
+  <div *ngIf="!dataLoading && plans.length === 0" class="empty-state-wrapper py-3">
+    <div class="card bg-surface border border-secondary p-4 p-md-5 mx-auto text-center" style="max-width: 860px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.4);">
+      <div class="mb-3">
+        <div class="d-inline-flex align-items-center justify-content-center p-3 rounded-circle" style="background: rgba(76, 141, 255, 0.12); border: 1px solid rgba(76, 141, 255, 0.3); color: #4C8DFF;">
+          <i class="bi bi-compass display-6"></i>
+        </div>
+      </div>
+      <h4 class="text-white font-mono fw-bold mb-2">No Pre-Market Plans Logged Yet</h4>
+      <p class="text-secondary small mx-auto mb-4" style="max-width: 620px; line-height: 1.6;">
+        Elite traders never react spontaneously to candles. Plan your session bias, mark higher-timeframe liquidity pools, and note high-impact news catalysts before the opening bell.
+      </p>
+
+      <div class="d-flex justify-content-center gap-3 mb-4">
+        <button type="button" class="btn btn-primary px-4 py-2 font-mono fw-bold d-flex align-items-center gap-2 shadow" (click)="openCreatePanel()">
+          <i class="bi bi-pencil-square"></i>
+          <span>Log Today's Game Plan</span>
+        </button>
+      </div>
+
+      <!-- 3 Pillar Blueprint Cards -->
+      <div class="row g-3 text-start mt-2">
+        <div class="col-md-4">
+          <div class="p-3 rounded bg-dark border border-secondary border-opacity-50 h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 text-info font-mono small fw-bold">
+              <i class="bi bi-bullseye"></i> Directional Bias
+            </div>
+            <p class="text-secondary small mb-0" style="font-size: 0.8rem; line-height: 1.5;">
+              Determine higher-timeframe order flow, premium/discount arrays, and session trend narrative.
+            </p>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="p-3 rounded bg-dark border border-secondary border-opacity-50 h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 text-warning font-mono small fw-bold">
+              <i class="bi bi-lightning-charge"></i> Red-Folder Watch
+            </div>
+            <p class="text-secondary small mb-0" style="font-size: 0.8rem; line-height: 1.5;">
+              Identify CPI, NFP, FOMC, and high-impact releases to protect capital from erratic slippage.
+            </p>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="p-3 rounded bg-dark border border-secondary border-opacity-50 h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 text-success font-mono small fw-bold">
+              <i class="bi bi-shield-check"></i> Invalidation Levels
+            </div>
+            <p class="text-secondary small mb-0" style="font-size: 0.8rem; line-height: 1.5;">
+              Mark key liquidity targets and exact price invalidation levels where your trade idea is proven wrong.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plans List -->
+  <div *ngIf="!dataLoading && plans.length > 0" class="plans-list d-flex flex-direction-column gap-3">
+    <div *ngFor="let plan of plans" class="plan-card rounded border border-secondary bg-surface p-3 transition-all">
+      <!-- Card Header -->
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 cursor-pointer" (click)="plan.isExpanded = !plan.isExpanded">
+        <div class="d-flex align-items-center gap-3">
+          <button type="button" class="btn btn-sm btn-link text-secondary p-0">
+            <i class="bi" [ngClass]="plan.isExpanded ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
+          </button>
+          <div>
+            <span class="text-white font-mono fw-bold fs-6">{{ plan.PlanDate | date:'fullDate' }}</span>
+            <span class="text-secondary small font-mono ms-2">({{ plan.AccountName }})</span>
+          </div>
+          <!-- Bias Badge -->
+          <span 
+            class="badge font-mono"
+            [ngClass]="{
+              'bg-success-subtle text-success border border-success': plan.Bias === 'Bullish',
+              'bg-danger-subtle text-danger border border-danger': plan.Bias === 'Bearish',
+              'bg-secondary-subtle text-secondary border border-secondary': plan.Bias === 'Neutral'
+            }">
+            <i class="bi" [ngClass]="{
+              'bi-arrow-up-right': plan.Bias === 'Bullish',
+              'bi-arrow-down-right': plan.Bias === 'Bearish',
+              'bi-arrow-left-right': plan.Bias === 'Neutral'
+            }"></i> {{ plan.Bias | uppercase }}
+          </span>
+        </div>
+
+        <div class="d-flex align-items-center gap-2" (click)="$event.stopPropagation()">
+          <span *ngIf="plan.LinkedTrades && plan.LinkedTrades.length > 0" class="badge bg-dark border border-secondary text-info font-mono">
+            <i class="bi bi-link-45deg me-1"></i>{{ plan.LinkedTrades.length }} Trades Linked
+          </span>
+          <button type="button" class="btn btn-outline-secondary btn-sm px-2 text-white" (click)="openEditPanel(plan)" title="Edit Plan">
+            <i class="bi bi-pencil"></i>
+          </button>
+          <button type="button" class="btn btn-outline-danger btn-sm px-2" (click)="deletePlan(plan)" title="Delete Plan">
+            <i class="bi bi-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Expandable Body -->
+      <div *ngIf="plan.isExpanded" class="mt-3 pt-3 border-top border-secondary">
+        <div class="row g-3">
+          <!-- Left Column: Details -->
+          <div class="col-lg-7">
+            <div class="mb-3" *ngIf="plan.GamePlan">
+              <span class="text-secondary small font-mono d-block mb-1"><i class="bi bi-play-circle text-info me-1"></i> Game Plan</span>
+              <div class="text-white small p-2 rounded bg-dark border border-secondary whitespace-pre">{{ plan.GamePlan }}</div>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-md-6" *ngIf="plan.Targets">
+                <span class="text-secondary small font-mono d-block mb-1"><i class="bi bi-bullseye text-warning me-1"></i> Key Targets / Liquidity</span>
+                <div class="text-white-50 small p-2 rounded bg-dark border border-secondary whitespace-pre">{{ plan.Targets }}</div>
+              </div>
+              <div class="col-md-6" *ngIf="plan.EconomicEvents">
+                <span class="text-secondary small font-mono d-block mb-1"><i class="bi bi-clock text-danger me-1"></i> Economic Events</span>
+                <div class="text-white-50 small p-2 rounded bg-dark border border-secondary whitespace-pre">{{ plan.EconomicEvents }}</div>
+              </div>
+            </div>
+
+            <div *ngIf="plan.Notes">
+              <span class="text-secondary small font-mono d-block mb-1"><i class="bi bi-journal-text text-secondary me-1"></i> Additional Notes</span>
+              <div class="text-white-50 small p-2 rounded bg-dark border border-secondary whitespace-pre">{{ plan.Notes }}</div>
+            </div>
+
+            <!-- Linked Trades List -->
+            <div *ngIf="plan.LinkedTrades && plan.LinkedTrades.length > 0" class="mt-3">
+              <span class="text-secondary small font-mono d-block mb-1"><i class="bi bi-check2-all text-success me-1"></i> Executed Trades Linked to Plan</span>
+              <div class="table-responsive bg-dark rounded border border-secondary p-1">
+                <table class="table table-sm table-dark font-mono small mb-0">
+                  <thead>
+                    <tr class="text-secondary">
+                      <th>Symbol</th>
+                      <th>Type</th>
+                      <th>Lots</th>
+                      <th>Open Price</th>
+                      <th>Close Price</th>
+                      <th>Net P&L</th>
+                      <th>R:R</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let tr of plan.LinkedTrades">
+                      <td class="fw-bold text-white">{{ tr.Symbol }}</td>
+                      <td [ngClass]="tr.TradeType === 'BUY' ? 'text-success' : 'text-danger'">{{ tr.TradeType }}</td>
+                      <td>{{ tr.Volume }}</td>
+                      <td>{{ tr.OpenPrice }}</td>
+                      <td>{{ tr.ClosePrice || 'OPEN' }}</td>
+                      <td [ngClass]="tr.NetProfit >= 0 ? 'text-success fw-bold' : 'text-danger fw-bold'">${{ tr.NetProfit }}</td>
+                      <td class="text-secondary">{{ tr.RMultiple ? (tr.RMultiple + 'R') : '--' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Charts & Screenshots -->
+          <div class="col-lg-5">
+            <span class="text-secondary small font-mono d-block mb-1"><i class="bi bi-images text-info me-1"></i> Chart Screenshots</span>
+            <div class="d-flex flex-column gap-2">
+              <div *ngIf="plan.DailyChartUrl" class="chart-preview-box rounded border border-secondary p-1 position-relative cursor-pointer" (click)="openLightbox(plan, 0)">
+                <span class="badge bg-dark border border-secondary position-absolute top-2 start-2 font-mono small">DAILY HTF</span>
+                <img [src]="resolveImageUrl(plan.DailyChartUrl)" alt="Daily HTF Chart" class="img-fluid rounded chart-img">
+              </div>
+              <div *ngIf="plan.IntradayChartUrl" class="chart-preview-box rounded border border-secondary p-1 position-relative cursor-pointer" (click)="openLightbox(plan, plan.DailyChartUrl ? 1 : 0)">
+                <span class="badge bg-dark border border-secondary position-absolute top-2 start-2 font-mono small">INTRADAY LTF</span>
+                <img [src]="resolveImageUrl(plan.IntradayChartUrl)" alt="Intraday LTF Chart" class="img-fluid rounded chart-img">
+              </div>
+              <div *ngIf="!plan.DailyChartUrl && !plan.IntradayChartUrl" class="text-muted small p-3 rounded bg-dark border border-secondary text-center">
+                No chart screenshots attached to this plan.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- Sliding Panel for Creating/Editing Pre-Market Plan -->
+<app-sliding-panel
+  [isOpen]="isPanelOpen"
+  [title]="editingPlan.PreMarketPlanId > 0 ? 'Edit Pre-Market Plan' : 'Create Pre-Market Plan'"
+  [subtitle]="editingPlan.PlanDate"
+  icon="bi-compass"
+  width="540px"
+  [isSubmitting]="isSubmitting"
+  (close)="closePanel()"
+  (save)="savePlan()">
+
+  <div class="d-flex flex-column gap-3 font-mono">
+    <!-- Date & Bias Row -->
+    <div class="row g-2">
+      <div class="col-6">
+        <label class="form-label text-secondary small mb-1">Plan Date <span class="text-danger">*</span></label>
+        <input type="date" class="form-control form-control-sm bg-dark text-white border-secondary font-mono" [(ngModel)]="editingPlan.PlanDate">
+      </div>
+      <div class="col-6">
+        <label class="form-label text-secondary small mb-1">Trading Account <span class="text-danger">*</span></label>
+        <select class="form-select form-select-sm bg-dark text-white border-secondary font-mono" [(ngModel)]="editingPlan.TradingAccountId">
+          <option *ngFor="let acc of tradingAccounts" [value]="acc.TradingAccountId">{{ acc.AccountName }}</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Directional Bias Selector -->
+    <div>
+      <label class="form-label text-secondary small mb-1">Directional Bias <span class="text-danger">*</span></label>
+      <div class="btn-group w-100" role="group">
+        <button 
+          type="button" 
+          class="btn btn-sm font-mono" 
+          [ngClass]="editingPlan.Bias === 'Bullish' ? 'btn-success fw-bold' : 'btn-outline-secondary'"
+          (click)="editingPlan.Bias = 'Bullish'">
+          <i class="bi bi-arrow-up-right me-1"></i> Bullish
+        </button>
+        <button 
+          type="button" 
+          class="btn btn-sm font-mono" 
+          [ngClass]="editingPlan.Bias === 'Neutral' ? 'btn-secondary fw-bold text-white' : 'btn-outline-secondary'"
+          (click)="editingPlan.Bias = 'Neutral'">
+          <i class="bi bi-arrow-left-right me-1"></i> Neutral
+        </button>
+        <button 
+          type="button" 
+          class="btn btn-sm font-mono" 
+          [ngClass]="editingPlan.Bias === 'Bearish' ? 'btn-danger fw-bold' : 'btn-outline-secondary'"
+          (click)="editingPlan.Bias = 'Bearish'">
+          <i class="bi bi-arrow-down-right me-1"></i> Bearish
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Plan -->
+    <div>
+      <label class="form-label text-secondary small mb-1">Execution Game Plan</label>
+      <textarea 
+        class="form-control form-control-sm bg-dark text-white border-secondary font-mono" 
+        rows="3" 
+        [(ngModel)]="editingPlan.GamePlan"
+        placeholder="E.g., Wait for NY open 9:30 AM sweep of Asian highs, look for FVG displacement back inside value...">
+      </textarea>
+    </div>
+
+    <!-- Key Targets -->
+    <div>
+      <label class="form-label text-secondary small mb-1">Key Targets & Invalidation Levels</label>
+      <textarea 
+        class="form-control form-control-sm bg-dark text-white border-secondary font-mono" 
+        rows="2" 
+        [(ngModel)]="editingPlan.Targets"
+        placeholder="E.g., Buy-side liquidity at 2760, Sell-side at 2735. Invalidation if 2720 breaks...">
+      </textarea>
+    </div>
+
+    <!-- Economic Calendar Events -->
+    <div>
+      <label class="form-label text-secondary small mb-1">Economic Calendar Events</label>
+      <textarea 
+        class="form-control form-control-sm bg-dark text-white border-secondary font-mono" 
+        rows="2" 
+        [(ngModel)]="editingPlan.EconomicEvents"
+        placeholder="E.g., 8:30 AM Core CPI (+0.3% exp), 10:00 AM ISM Manufacturing...">
+      </textarea>
+    </div>
+
+    <!-- Additional Notes -->
+    <div>
+      <label class="form-label text-secondary small mb-1">Psychological / Execution Notes</label>
+      <textarea 
+        class="form-control form-control-sm bg-dark text-white border-secondary font-mono" 
+        rows="2" 
+        [(ngModel)]="editingPlan.Notes"
+        placeholder="E.g., Max 2 trades today. No trading before CPI news release...">
+      </textarea>
+    </div>
+
+    <!-- Chart Screenshot Attachments -->
+    <div class="row g-2">
+      <div class="col-6">
+        <label class="form-label text-secondary small mb-1">Daily HTF Screenshot</label>
+        <input type="file" accept="image/*" class="form-control form-control-sm bg-dark text-white border-secondary" (change)="onChartFileSelected($event, 'DailyChartUrl')">
+        <div *ngIf="editingPlan.DailyChartUrl" class="mt-2 text-center">
+          <img [src]="resolveImageUrl(editingPlan.DailyChartUrl)" class="img-thumbnail bg-dark border-secondary" style="max-height: 80px;">
+        </div>
+      </div>
+      <div class="col-6">
+        <label class="form-label text-secondary small mb-1">Intraday LTF Screenshot</label>
+        <input type="file" accept="image/*" class="form-control form-control-sm bg-dark text-white border-secondary" (change)="onChartFileSelected($event, 'IntradayChartUrl')">
+        <div *ngIf="editingPlan.IntradayChartUrl" class="mt-2 text-center">
+          <img [src]="resolveImageUrl(editingPlan.IntradayChartUrl)" class="img-thumbnail bg-dark border-secondary" style="max-height: 80px;">
+        </div>
+      </div>
+    </div>
+  </div>
+</app-sliding-panel>
+
+<!-- Reusable Image Lightbox -->
+<app-image-lightbox
+  [isOpen]="isLightboxOpen"
+  [images]="lightboxImages"
+  [currentIndex]="lightboxIndex"
+  [title]="lightboxTitle"
+  (close)="closeLightbox()">
+</app-image-lightbox>
+</main>

@@ -1,0 +1,1462 @@
+<main id="main" class="main">
+  <!-- FTM Header Strip -->
+  <div class="mb-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+      <div>
+        <div class="ftm-category-tag font-mono">TRADE INTEL - JOURNAL</div>
+        <h1 class="ftm-page-title text-white fw-bold mb-1">Journal</h1>
+        <div class="text-secondary small font-mono">
+          Performance across every account &bull; <strong class="text-white">{{ TotalTrades }} Total Closed
+            Trades</strong> &bull; Consolidated P&amp;L: <strong
+            [ngClass]="TotalPnL >= 0 ? 'text-success' : 'text-danger'">{{ TotalPnL >= 0 ? '+' : '' }}{{ currencySymbol
+            }}{{ TotalPnL | number:'1.2-2' }}</strong>
+        </div>
+      </div>
+
+      <!-- Controls: Month Navigator, Account Selector, View Switcher, Actions -->
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <!-- Month Navigator (< OCT 2026 >) -->
+        <div class="ftm-month-nav font-mono">
+          <button class="ftm-month-nav-btn" (click)="prevFtmMonth()" title="Previous Month">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <span class="ftm-month-label cursor-pointer" (click)="goToCurrentFtmMonth()" title="Jump to Today">
+            {{ currentFtmMonthLabel }}
+          </span>
+          <button class="ftm-month-nav-btn" (click)="nextFtmMonth()" title="Next Month">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+
+        <!-- Account Selector Pill -->
+        <select class="form-select form-select-sm ftm-pill-select font-mono" [(ngModel)]="SelectedAccountId"
+          (ngModelChange)="rebuildFtmOverview(); getTradeList();">
+          <option [ngValue]="0">All accounts</option>
+          <option *ngFor="let a of TradingAccountList" [ngValue]="a.TradingAccountId">
+            {{ a.AccountName }} ({{ a.Broker }})
+          </option>
+        </select>
+
+        <!-- View Switcher Pill (FundedTraderMarkets Journal Sub-Navigation) -->
+        <div class="ftm-view-switcher">
+          <button class="ftm-view-pill" [class.active]="journalView === 'overview'"
+            (click)="setJournalView('overview')">
+            <i class="bi bi-calendar3 me-1"></i> Overview
+          </button>
+          <button class="ftm-view-pill" [class.active]="journalView === 'log'" (click)="setJournalView('log')">
+            <i class="bi bi-list-ul me-1"></i> Trade Log
+          </button>
+          <a class="ftm-view-pill text-decoration-none" routerLink="/admin/reflections">
+            <i class="bi bi-chat-square-quote me-1"></i> Trade Notes
+          </a>
+          <a class="ftm-view-pill text-decoration-none" routerLink="/admin/reports">
+            <i class="bi bi-bar-chart-steps me-1"></i> Reports
+          </a>
+        </div>
+
+        <!-- Action Buttons -->
+        <button class="btn btn-sm btn-outline-warning font-mono d-flex align-items-center gap-1 shadow-sm"
+          (click)="openWeeklyDebriefModal()" [disabled]="weeklyDebriefLoading"
+          title="Generate Sunday Weekly Trading Debrief via Gemini AI">
+          <i class="bi bi-lightning-charge" [class.spin]="weeklyDebriefLoading"></i>
+          <span class="d-none d-lg-inline">Weekly Debrief</span>
+        </button>
+        <button class="btn btn-sm btn-outline-info" (click)="importModal.openModal()">
+          <i class="bi bi-file-earmark-arrow-up me-1"></i> Import MT5
+        </button>
+        <button class="btn btn-sm btn-primary font-mono fw-bold d-flex align-items-center gap-1 shadow-sm"
+          (click)="openLogTradePanel()">
+          <i class="bi bi-plus-lg"></i>
+          <span>Log Trade</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- VIEW 1: FTM JOURNAL OVERVIEW (MATCHES SCREENSHOT 1) -->
+  <!-- ========================================================================= -->
+  <div *ngIf="journalView === 'overview'">
+    <!-- Top 8 Metrics Container -->
+    <div class="ftm-metrics-container mb-4 font-mono">
+      <!-- Row 1: Net PnL, Win Rate, Profit Factor, Avg Win/Loss -->
+      <div class="ftm-metric-row border-row">
+        <!-- 1. Net PnL -->
+        <div class="ftm-metric-col">
+          <div class="ftm-metric-label">NET P&amp;L</div>
+          <div class="ftm-metric-value" [ngClass]="ftmMetrics.netPnL >= 0 ? 'text-positive' : 'text-negative'">
+            {{ ftmMetrics.netPnL >= 0 ? '+' : '' }}{{ currencySymbol }}{{ ftmMetrics.netPnL | number:'1.2-2' }}
+          </div>
+          <div class="ftm-metric-subtext">
+            {{ ftmMetrics.tradesThisMonth }} trades
+            <span *ngIf="ftmMetrics.totalFees > 0" class="text-secondary ms-1" title="Brokerage &amp; Exchange Fees">
+              (Fees: -{{ currencySymbol }}{{ ftmMetrics.totalFees | number:'1.2-2' }})
+            </span>
+          </div>
+        </div>
+
+        <!-- 2. Win Rate -->
+        <div class="ftm-metric-col">
+          <div class="ftm-metric-label">WIN RATE</div>
+          <div class="ftm-metric-value text-white">
+            {{ ftmMetrics.winRate | number:'1.2-2' }}%
+          </div>
+          <div class="ftm-metric-subtext text-muted">{{ ftmMetrics.wins }}W - {{ ftmMetrics.losses }}L</div>
+        </div>
+
+        <!-- 3. Profit Factor -->
+        <div class="ftm-metric-col">
+          <div class="ftm-metric-label">PROFIT FACTOR</div>
+          <div class="ftm-metric-value text-white">
+            {{ ftmMetrics.profitFactor | number:'1.2-2' }}
+          </div>
+          <div class="ftm-metric-subtext text-muted">+{{ currencySymbol }}{{ ftmMetrics.grossProfit | number:'1.0-0' }}
+            / -{{ currencySymbol }}{{ ftmMetrics.grossLoss | number:'1.0-0' }}</div>
+        </div>
+
+        <!-- 4. Avg Win / Loss -->
+        <div class="ftm-metric-col">
+          <div class="ftm-metric-label">AVG WIN / LOSS</div>
+          <div class="ftm-metric-value text-white">
+            {{ ftmMetrics.avgWinLossRatio | number:'1.2-2' }}
+          </div>
+          <div class="ftm-metric-subtext text-muted">+{{ currencySymbol }}{{ ftmMetrics.avgWin | number:'1.2-2' }} / -{{
+            currencySymbol }}{{ ftmMetrics.avgLoss | number:'1.2-2' }}</div>
+        </div>
+      </div>
+
+      <!-- Row 2: Sparkline, Expectancy, Day Streak, Trade Streak -->
+      <div class="ftm-metric-row">
+        <!-- 5. Mini Sparkline Equity Curve -->
+        <div class="ftm-metric-col d-flex flex-column justify-content-end">
+          <div class="ftm-sparkline-box">
+            <svg viewBox="0 0 180 40" width="100%" height="100%" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="ftm-spark-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" [attr.stop-color]="ftmMetrics.netPnL >= 0 ? '#00D6A3' : '#F6465D'" stop-opacity="0.35" />
+                  <stop offset="100%" [attr.stop-color]="ftmMetrics.netPnL >= 0 ? '#00D6A3' : '#F6465D'" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+              <polygon [attr.points]="sparklinePolygon" fill="url(#ftm-spark-grad)" />
+              <polyline [attr.points]="sparklinePolyline" fill="none"
+                [attr.stroke]="ftmMetrics.netPnL >= 0 ? '#00D6A3' : '#F6465D'" stroke-width="2"
+                stroke-linecap="round" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- 6. Expectancy -->
+        <div class="ftm-metric-col">
+          <div class="ftm-metric-label">EXPECTANCY</div>
+          <div class="ftm-metric-value" [ngClass]="ftmMetrics.expectancy >= 0 ? 'text-positive' : 'text-negative'">
+            {{ ftmMetrics.expectancy >= 0 ? '+' : '' }}{{ currencySymbol }}{{ ftmMetrics.expectancy | number:'1.2-2' }}
+          </div>
+          <div class="ftm-metric-subtext text-muted">avg P&amp;L per trade</div>
+        </div>
+
+        <!-- 7. Day Streak -->
+        <div class="ftm-metric-col">
+          <div class="ftm-metric-label">DAY STREAK</div>
+          <div class="ftm-metric-value text-positive">
+            {{ ftmMetrics.dayStreak }}
+          </div>
+          <div class="ftm-metric-subtext text-muted">winning in a row</div>
+        </div>
+
+        <!-- 8. Trade Streak -->
+        <div class="ftm-metric-col">
+          <div class="ftm-metric-label">TRADE STREAK</div>
+          <div class="ftm-metric-value text-positive">
+            {{ ftmMetrics.tradeStreak }}
+          </div>
+          <div class="ftm-metric-subtext text-muted">winning in a row</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calendar Heatmap Grid (SUN, MON, TUE, WED, THU, FRI, SAT, WEEK) -->
+    <div class="ftm-calendar-wrapper mb-4 font-mono">
+      <div class="ftm-calendar-grid">
+        <!-- 8 Column Headers -->
+        <div class="ftm-cal-header-cell"
+          *ngFor="let header of ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'WEEK']">
+          {{ header }}
+        </div>
+
+        <!-- Calendar Weeks Rows -->
+        <ng-container *ngFor="let week of calendarWeeks">
+          <!-- 7 Days of the Week -->
+          <div *ngFor="let day of week.days" class="ftm-cal-day-cell" [class.not-month]="!day.isCurrentMonth"
+            [class.today]="day.isToday" [class.has-activity]="day.hasTrades"
+            [class.day-profit]="day.hasTrades && day.dailyPnL > 0" [class.day-loss]="day.hasTrades && day.dailyPnL < 0"
+            (click)="openDayTradesModal(day)">
+            <!-- Top: Day Number & Badge -->
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="ftm-day-number" [class.active-num]="day.isCurrentMonth">{{ day.dayNumber }}</span>
+              <span *ngIf="day.hasTrades" class="badge ftm-day-trade-count">
+                {{ day.tradeCount }}t
+              </span>
+            </div>
+
+            <!-- Center: Net PnL -->
+            <div *ngIf="day.hasTrades" class="ftm-day-pnl"
+              [ngClass]="day.dailyPnL > 0 ? 'text-positive' : (day.dailyPnL < 0 ? 'text-negative' : 'text-secondary')">
+              {{ day.dailyPnL > 0 ? '+' : (day.dailyPnL < 0 ? '-' : '') }}{{ currencySymbol }}{{ (day.dailyPnL < 0 ? -day.dailyPnL : day.dailyPnL) | number:'1.0-2' }}
+            </div>
+
+            <!-- Bottom: Win Rate -->
+            <div *ngIf="day.hasTrades" class="ftm-day-sub">
+              {{ day.winRate }}% WR
+            </div>
+
+            <div *ngIf="!day.hasTrades && day.isCurrentMonth" class="text-center text-muted py-2"
+              style="font-size: 0.7rem; opacity: 0.25;">
+              &mdash;
+            </div>
+          </div>
+
+          <!-- 8th Column: Weekly Summary Cell -->
+          <div class="ftm-cal-week-cell">
+            <span class="week-label">WEEK</span>
+            <div *ngIf="week.weekSummary.hasTrades" class="week-pnl"
+              [ngClass]="week.weekSummary.pnl >= 0 ? 'text-positive' : 'text-negative'">
+              {{ week.weekSummary.pnl >= 0 ? '+' : '' }}{{ currencySymbol }}{{ week.weekSummary.pnl | number:'1.0-2' }}
+            </div>
+            <div *ngIf="week.weekSummary.hasTrades" class="week-trades">
+              {{ week.weekSummary.trades }} trades
+            </div>
+            <div *ngIf="!week.weekSummary.hasTrades" class="text-muted" style="font-size: 0.75rem; opacity: 0.3;">
+              &mdash;
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+
+    <!-- Month Trade Activity Table -->
+    <div class="card bg-dark border border-secondary rounded shadow-sm p-3 mb-4 font-mono">
+      <div
+        class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 border-bottom border-secondary pb-2">
+        <div>
+          <h6 class="text-white fw-bold mb-0">
+            <i class="bi bi-list-check text-info me-2"></i> Trades for {{ currentFtmMonthLabel }}
+          </h6>
+          <span class="text-secondary small">{{ currentMonthTrades.length }} closed trades recorded in this month</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-outline-info" (click)="setJournalView('log')">
+            <i class="bi bi-table me-1"></i> Open Full Trade Log ({{ TotalTrades }} All-Time) &rarr;
+          </button>
+        </div>
+      </div>
+
+      <div class="table-responsive" *ngIf="currentMonthTrades.length > 0">
+        <table class="table table-dark table-hover mb-0 align-middle small">
+          <thead>
+            <tr class="text-secondary border-secondary">
+              <th>DATE / TIME</th>
+              <th>ACCOUNT</th>
+              <th>SYMBOL</th>
+              <th>TYPE</th>
+              <th>VOLUME</th>
+              <th>ENTRY</th>
+              <th>CLOSE</th>
+              <th>NET P&amp;L</th>
+              <th>SESSION</th>
+              <th class="text-end">ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of currentMonthTrades" class="border-secondary">
+              <td>
+                <span class="text-white fw-bold">{{ getTradeDisplayTime(t.CloseTime || t.OpenTime, t.Source) | date:'MMM d, y' }}</span>
+                <span class="text-secondary small ms-1">{{ getTradeDisplayTime(t.CloseTime || t.OpenTime, t.Source) | date:'shortTime' }}</span>
+              </td>
+              <td><span class="badge bg-secondary text-white">{{ t.AccountName || 'Account' }}</span></td>
+              <td class="fw-bold text-white">{{ t.Symbol }}</td>
+              <td>
+                <span class="badge" [ngClass]="t.TradeType === 1 ? 'bg-success' : 'bg-danger'">
+                  {{ t.TradeType === 1 ? 'BUY' : 'SELL' }}
+                </span>
+              </td>
+              <td>{{ t.Volume }}</td>
+              <td>{{ t.OpenPrice | number:'1.2-2' }}</td>
+              <td>{{ t.ClosePrice | number:'1.2-2' }}</td>
+              <td>
+                <span class="fw-bold" [ngClass]="t.NetProfit >= 0 ? 'text-success' : 'text-danger'">
+                  {{ t.NetProfit >= 0 ? '+' : '' }}{{ getTradeCurrencySymbol(t) }}{{ t.NetProfit | number:'1.2-2' }}
+                </span>
+              </td>
+              <td><span class="text-muted small">{{ t.SessionName || 'Broker Sync' }}</span></td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-info py-0 px-2" (click)="openTradeDetailsModal(t)"
+                  title="Inspect Details">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div *ngIf="currentMonthTrades.length === 0" class="text-center py-4 text-secondary small">
+        No closed trades recorded in {{ currentFtmMonthLabel }}. Use the month arrows above to inspect another active month.
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- VIEW 2: DETAILED TRADE LOG TABLE (WITH FILTERS, SMC TAGS, AI REVIEW) -->
+  <!-- ========================================================================= -->
+  <div *ngIf="journalView === 'log'">
+    <!-- Key Metrics Summary Row -->
+    <section class="section mb-3">
+      <div class="row g-3">
+        <div class="col-md-3">
+          <div class="card p-3 text-center" style="border-left: 3px solid var(--mq-interactive-blue) !important;">
+            <span class="text-muted small text-uppercase fw-semibold">Total Trades</span>
+            <h3 class="font-mono fw-bold my-1">{{ TotalTrades }}</h3>
+            <span class="text-muted small">Logged</span>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card p-3 text-center" style="border-left: 3px solid var(--mq-positive) !important;">
+            <span class="text-muted small text-uppercase fw-semibold">Net Profit / Loss</span>
+            <h3 class="font-mono fw-bold my-1" [ngClass]="TotalPnL >= 0 ? 'text-positive' : 'text-negative'">
+              {{ TotalPnL >= 0 ? '+' : '' }}{{ currencySymbol }}{{ TotalPnL | number:'1.2-2' }}
+            </h3>
+            <span class="text-muted small">Realized PnL</span>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card p-3 text-center" style="border-left: 3px solid var(--mq-ai-accent) !important;">
+            <span class="text-muted small text-uppercase fw-semibold">Win Rate</span>
+            <h3 class="font-mono fw-bold my-1 text-primary">{{ getWinRate() }}%</h3>
+            <span class="text-muted small font-mono">{{ WinCount }} W - {{ LossCount }} L</span>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card p-3 text-center" style="border-left: 3px solid var(--mq-warning) !important;">
+            <span class="text-muted small text-uppercase fw-semibold">Profit Factor</span>
+            <h3 class="font-mono fw-bold my-1 text-warning">
+              {{ ProfitFactor | number:'1.2-2' }}
+            </h3>
+            <span class="text-muted small">Gross Profit / Gross Loss</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter and Table Section -->
+    <section class="section">
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-3">
+          <!-- Filter Bar -->
+          <div class="row g-2 mb-3">
+            <div class="col-md-2">
+              <select class="form-select form-select-sm" [(ngModel)]="SelectedAccountId"
+                (ngModelChange)="onAccountChange()">
+                <option [ngValue]="0">All Accounts</option>
+                <option *ngFor="let a of TradingAccountList" [ngValue]="a.TradingAccountId">
+                  {{ a.AccountName }} ({{ a.Broker }})
+                </option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <select class="form-select form-select-sm fw-bold text-info" [(ngModel)]="filterStatus">
+                <option value="CLOSED">Closed Positions ({{ completedTradesCount }})</option>
+                <option value="OPEN">Open Positions ({{ openTradesCount }})</option>
+                <option value="PARTIAL">Partially Closed ({{ partialTradesCount }})</option>
+                <option value="ALL">All Records ({{ TradeList.length }})</option>
+                <option value="INCOMPLETE">Incomplete Orders</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="SearchSymbol"
+                placeholder="Search Symbol, Model, Notes..." />
+            </div>
+            <div class="col-md-2">
+              <select class="form-select form-select-sm" [(ngModel)]="filterTradeType">
+                <option [ngValue]="0">All Directions</option>
+                <option [ngValue]="1">BUY (Long)</option>
+                <option [ngValue]="2">SELL (Short)</option>
+              </select>
+            </div>
+            <div class="col-md-1">
+              <select class="form-select form-select-sm" [(ngModel)]="filterSource">
+                <option value="">Source</option>
+                <option value="DeltaExchange">Delta</option>
+                <option value="MetaApi">MetaApi</option>
+                <option value="LocalMT5">Local MT5</option>
+                <option value="CSV">CSV</option>
+                <option value="Manual">Manual</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <select class="form-select form-select-sm" [(ngModel)]="filterProfitLoss">
+                <option value="ALL">All Outcomes</option>
+                <option value="WIN">Winning Trades (+)</option>
+                <option value="LOSS">Losing Trades (-)</option>
+                <option value="BE">Breakeven ($0)</option>
+              </select>
+            </div>
+            <div class="col-md-1 text-end">
+              <button class="btn btn-sm btn-outline-secondary w-100" (click)="getTradeList()">
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-3">
+              <label class="form-label text-muted small m-0">Start Date</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="filterStartDate" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted small m-0">End Date</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="filterEndDate" />
+            </div>
+            <div class="col-md-6 d-flex align-items-end justify-content-between">
+              <small class="text-muted font-mono">Showing {{ getFilteredTrades().length }} of {{ TradeList.length }}
+                trades <span *ngIf="filterModel" class="badge bg-info text-dark ms-1">Model: {{ filterModel }}</span></small>
+              <button class="btn btn-sm btn-link text-muted font-mono text-decoration-none"
+                (click)="filterStatus='CLOSED'; SearchSymbol=''; filterTradeType=0; filterSource=''; filterProfitLoss='ALL'; filterStartDate=''; filterEndDate=''; filterModel=''; filterProtocol=''">
+                <i class="bi bi-x-circle me-1"></i> Reset Filters
+              </button>
+            </div>
+          </div>
+
+          <!-- Table -->
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead class="table-light font-mono small">
+                <tr>
+                  <th>#</th>
+                  <th>Source</th>
+                  <th>Account</th>
+                  <th>Symbol</th>
+                  <th>Type</th>
+                  <th>Lots</th>
+                  <th>Open Price</th>
+                  <th>Close Price</th>
+                  <th>SL / TP</th>
+                  <th>Open Time</th>
+                  <th>Net PnL</th>
+                  <th>R-Mult</th>
+                  <th>Behavior & Flaws</th>
+                  <th>Session</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let t of getFilteredTrades()">
+                  <td class="font-mono text-muted">#{{ t.PositionTicket || t.TradeId }}</td>
+                  <td>
+                    <span class="badge bg-success font-mono small" *ngIf="t.Source === 'DeltaExchange'">
+                      <i class="bi bi-currency-exchange me-1"></i>Delta
+                    </span>
+                    <span class="badge bg-primary font-mono small" *ngIf="t.Source === 'MetaApi'">
+                      <i class="bi bi-cloud me-1"></i>Cloud
+                    </span>
+                    <span class="badge bg-info text-dark font-mono small" *ngIf="t.Source === 'LocalMT5'">
+                      <i class="bi bi-hdd-network me-1"></i>Local
+                    </span>
+                    <span class="badge bg-secondary font-mono small" *ngIf="t.Source === 'CSV'">CSV</span>
+                    <span class="badge bg-dark border border-secondary font-mono small"
+                      *ngIf="!t.Source || t.Source === 'Manual'">Manual</span>
+                  </td>
+                  <td><small class="fw-semibold">{{ t.AccountName }}</small></td>
+                  <td>
+                    <strong class="font-mono">{{ t.Symbol }}</strong>
+                    <span class="badge bg-warning text-dark ms-1" *ngIf="t.IsIncomplete"
+                      title="Incomplete history: missing entry record">Incomplete</span>
+                  </td>
+                  <td>
+                    <span class="badge" [ngClass]="t.TradeType === 1 ? 'badge-positive' : 'badge-negative'">
+                      {{ t.TradeType === 1 ? 'BUY' : 'SELL' }}
+                    </span>
+                  </td>
+                  <td class="font-mono">{{ t.Volume | number:'1.2-4' }}</td>
+                  <td class="font-mono">{{ t.OpenPrice | number:'1.2-5' }}</td>
+                  <td class="font-mono">{{ t.ClosePrice ? (t.ClosePrice | number:'1.2-5') : '-' }}</td>
+                  <td class="font-mono" style="font-size: 0.72rem; line-height: 1.35;">
+                    <div *ngIf="t.StopLoss && t.StopLoss > 0" class="text-negative">SL: {{ t.StopLoss | number:'1.2-5' }}</div>
+                    <div *ngIf="t.TakeProfit && t.TakeProfit > 0" class="text-positive">TP: {{ t.TakeProfit | number:'1.2-5' }}</div>
+                    <span *ngIf="(!t.StopLoss || t.StopLoss <= 0) && (!t.TakeProfit || t.TakeProfit <= 0)" class="text-muted">--</span>
+                  </td>
+                  <td><small class="text-muted font-mono">{{ getTradeDisplayTime(t.OpenTime, t.Source) | date:'short' }}</small></td>
+                  <td>
+                    <strong class="font-mono" [ngClass]="t.NetProfit > 0 ? 'text-positive' : (t.NetProfit < 0 ? 'text-negative' : 'text-secondary')">
+                      {{ t.NetProfit > 0 ? '+' : (t.NetProfit < 0 ? '-' : '') }}{{ getTradeCurrencySymbol(t) }}{{ (t.NetProfit < 0 ? -t.NetProfit : t.NetProfit) | number:'1.2-2' }}
+                    </strong>
+                    <div *ngIf="(t.Commission || t.Fee) !== 0" class="text-secondary font-mono" style="font-size: 0.68rem;"
+                      title="Brokerage &amp; Exchange Fee">
+                      Brok: -{{ getTradeCurrencySymbol(t) }}{{ ((t.Commission && t.Commission !== 0) ? (t.Commission < 0 ? -t.Commission : t.Commission) : (t.Fee < 0 ? -t.Fee : t.Fee)) | number:'1.2-2' }}
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge font-mono"
+                      style="background: var(--mq-surface-highlight); color: var(--mq-text-primary); border: 1px solid var(--mq-border-default);"
+                      *ngIf="t.RMultiple !== null && t.RMultiple !== undefined">
+                      {{ t.RMultiple }}R
+                    </span>
+                    <span class="text-muted" *ngIf="t.RMultiple === null || t.RMultiple === undefined">-</span>
+                  </td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1" *ngIf="getDisplayMistakeTags(t).length > 0">
+                      <span *ngFor="let tag of getDisplayMistakeTags(t)" class="badge font-mono"
+                        [ngClass]="getMistakeTagClass(tag)" style="font-size: 0.65rem;">
+                        {{ tag }}
+                      </span>
+                    </div>
+                    <span class="text-muted font-mono small" *ngIf="getDisplayMistakeTags(t).length === 0" style="font-size: 0.7rem;">--</span>
+                  </td>
+                  <td>
+                    <small class="badge badge-interactive">{{ t.SessionName || t.SetupStrategy || 'General' }}</small>
+                    <span class="badge bg-dark border border-secondary text-info ms-1" *ngIf="t.Protocol">{{ t.Protocol
+                      }}</span>
+                    <span class="badge bg-dark border border-secondary text-warning ms-1" *ngIf="t.PerformanceRating">{{
+                      t.PerformanceRating }}⭐</span>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <button class="btn btn-sm btn-outline-light me-1 font-mono" *ngIf="t.ScreenshotUrl"
+                      (click)="openImageLightbox(t.ScreenshotUrl, 'Trade #' + (t.PositionTicket || t.TradeId) + ' - ' + t.Symbol)"
+                      title="View Chart Screenshot">
+                      <i class="bi bi-image text-info"></i>
+                    </button>
+                    <button
+                      class="btn btn-sm btn-outline-warning me-1 font-mono d-inline-flex align-items-center gap-1 shadow-sm"
+                      (click)="openAiReviewModal(t)" [disabled]="aiReviewLoading && aiReviewTradeId === t.TradeId"
+                      title="Run Gemini AI Trade Review">
+                      <i class="bi bi-stars" [class.spin]="aiReviewLoading && aiReviewTradeId === t.TradeId"></i>
+                      <span>AI Review</span>
+                    </button>
+                    <button class="btn btn-sm btn-outline-info" (click)="openTradeDetailsModal(t)"
+                      title="Inspect Entry/Exit Deals">
+                      <i class="bi bi-diagram-3"></i>
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="getFilteredTrades().length === 0 && !dataLoading">
+                  <td colspan="15" class="text-center py-4 text-muted">
+                    No matching trades found for the selected filters.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div> <!-- Close journalView === 'log' -->
+
+  <!-- ========================================================================= -->
+  <!-- FTM CALENDAR DAY TRADES MODAL -->
+  <!-- ========================================================================= -->
+  <div class="modal fade show" id="modalDayTradesDetail" tabindex="-1" *ngIf="showDayModal"
+    style="display: block; background: rgba(0, 0, 0, 0.75); z-index: 1055;">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content text-white font-mono"
+        style="background: #131B2E; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px;">
+        <div class="modal-header border-bottom border-secondary pb-3">
+          <div>
+            <div class="ftm-category-tag">DAY DETAIL BREAKDOWN</div>
+            <h5 class="modal-title fw-bold text-white mb-0">
+              {{ selectedDayTradesDetail?.date | date:'fullDate' }}
+            </h5>
+          </div>
+          <button type="button" class="btn-close btn-close-white" (click)="closeDayTradesModal()"></button>
+        </div>
+
+        <div class="modal-body p-4">
+          <!-- Day Summary HUD -->
+          <div class="d-flex align-items-center justify-content-between p-3 rounded mb-3"
+            style="background: #0B0F19; border: 1px solid rgba(255, 255, 255, 0.06);">
+            <div>
+              <span class="text-muted small text-uppercase d-block">Day Realized P&amp;L</span>
+              <span class="fs-4 fw-bold"
+                [ngClass]="selectedDayTradesDetail?.dailyPnL >= 0 ? 'text-positive' : 'text-negative'">
+                {{ selectedDayTradesDetail?.dailyPnL >= 0 ? '+' : '' }}{{ currencySymbol }}{{
+                selectedDayTradesDetail?.dailyPnL | number:'1.2-2' }}
+              </span>
+            </div>
+            <div class="text-end">
+              <span class="text-muted small text-uppercase d-block">Executions &amp; Win Rate</span>
+              <span class="fs-5 fw-bold text-white">
+                {{ selectedDayTradesDetail?.tradeCount }} Trades ({{ selectedDayTradesDetail?.winRate }}% WR)
+              </span>
+            </div>
+          </div>
+
+          <!-- Trades Table for this Day -->
+          <div class="table-responsive">
+            <table class="table table-dark table-hover small m-0 align-middle" style="background: transparent;">
+              <thead>
+                <tr class="text-muted" style="border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+                  <th>TICKET</th>
+                  <th>SYMBOL</th>
+                  <th>SIDE</th>
+                  <th>LOT</th>
+                  <th>ENTRY</th>
+                  <th>EXIT</th>
+                  <th class="text-end">NET P&amp;L</th>
+                  <th class="text-end">ACTION</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let t of selectedDayTradesDetail?.trades"
+                  style="border-bottom: 1px solid rgba(255, 255, 255, 0.04);">
+                  <td class="text-white">#{{ t.PositionTicket || t.TradeId }}</td>
+                  <td><span class="badge bg-dark border border-secondary">{{ t.Symbol }}</span></td>
+                  <td>
+                    <span class="badge" [ngClass]="t.TradeType === 1 ? 'bg-success' : 'bg-danger'">
+                      {{ t.TradeType === 1 ? 'BUY' : 'SELL' }}
+                    </span>
+                  </td>
+                  <td>{{ t.Volume }}</td>
+                  <td>{{ t.OpenPrice | number:'1.2-5' }}</td>
+                  <td>{{ t.ClosePrice | number:'1.2-5' }}</td>
+                  <td class="text-end fw-bold font-mono"
+                    [ngClass]="t.NetProfit >= 0 ? 'text-positive' : 'text-negative'">
+                    <div>{{ t.NetProfit >= 0 ? '+' : '' }}{{ getTradeCurrencySymbol(t) }}{{ t.NetProfit | number:'1.2-2' }}</div>
+                    <small *ngIf="(t.Commission || t.Fee) > 0" class="text-secondary fw-normal d-block"
+                      style="font-size: 0.68rem;">Fee: -{{ getTradeCurrencySymbol(t) }}{{ (t.Commission || t.Fee) | number:'1.2-2' }}</small>
+                  </td>
+                  <td class="text-end">
+                    <button class="btn btn-xs btn-outline-info py-0 px-2"
+                      (click)="openTradeDetailsModal(t); closeDayTradesModal();" title="Inspect Trade">
+                      <i class="bi bi-eye"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top border-secondary">
+          <button type="button" class="btn btn-sm ftm-pill-select" (click)="closeDayTradesModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1000px Right Sliding Panel for Logging & Editing Trades -->
+  <app-sliding-panel [isOpen]="isLogTradeOpen" [width]="'1000px'"
+    [title]="Trade.TradeId > 0 ? 'Edit Trade Log #' + (Trade.PositionTicket || Trade.TradeId) : 'Log Executed Trade'"
+    [showFooter]="false"
+    (close)="closeLogTradePanel()">
+
+    <form #formTrade="ngForm" (ngSubmit)="saveTrade()" class="p-3 font-mono">
+      <div class="row g-4">
+        <!-- LEFT COLUMN: TRADE DETAILS & FINANCIALS -->
+        <div class="col-lg-7">
+          <h6 class="text-info fw-bold mb-3 border-bottom border-secondary pb-2">
+            <i class="bi bi-info-circle me-1"></i> Trade Core Information
+          </h6>
+
+          <!-- Row 1: Account, Instrument, Direction -->
+          <div class="row g-2 mb-3">
+            <div class="col-md-5">
+              <label class="form-label text-secondary small fw-bold">Trading Account *</label>
+              <select class="form-select form-select-sm bg-dark text-white border-secondary" name="TradingAccountId"
+                [(ngModel)]="Trade.TradingAccountId" required>
+                <option *ngFor="let a of TradingAccountList" [value]="a.TradingAccountId">
+                  {{ a.AccountName }} ({{ a.Broker }})
+                </option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label text-secondary small fw-bold">Instrument *</label>
+              <input type="text" list="instrumentsDatalist"
+                class="form-control form-control-sm bg-dark text-white border-secondary font-mono" name="Symbol"
+                [(ngModel)]="Trade.Symbol" (input)="calculateTradeMetrics()" placeholder="MNQ, NQ, MES..." required />
+              <datalist id="instrumentsDatalist">
+                <option *ngFor="let inst of instrumentsList" [value]="inst"></option>
+              </datalist>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-secondary small fw-bold">Direction *</label>
+              <select class="form-select form-select-sm bg-dark text-white border-secondary" name="TradeType"
+                [(ngModel)]="Trade.TradeType" (change)="calculateTradeMetrics()" required>
+                <option [value]="1">BUY (Long)</option>
+                <option [value]="2">SELL (Short)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 2: Model, Protocol, Linked Pre-Market Plan -->
+          <div class="row g-2 mb-3">
+            <div class="col-md-5">
+              <label class="form-label text-secondary small fw-bold">Trading Model / Setup</label>
+              <select class="form-select form-select-sm bg-dark text-white border-secondary" name="SetupStrategy"
+                [(ngModel)]="Trade.SetupStrategy">
+                <option *ngFor="let m of availableModels" [value]="m.Name">{{ m.Name }}</option>
+                <option value="Liquidity Sweep + Fair Value Gap">Liquidity Sweep + FVG</option>
+                <option value="Silver Bullet">Silver Bullet</option>
+                <option value="Opening Range Breakout">Opening Range Breakout</option>
+                <option value="Custom Setup">Custom Setup</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-secondary small fw-bold">Protocol</label>
+              <select class="form-select form-select-sm bg-dark text-white border-secondary" name="Protocol"
+                [(ngModel)]="Trade.Protocol">
+                <option value="LRLRC">LRLRC (Low Risk Run)</option>
+                <option value="HRLRC">HRLRC (High Risk Run)</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label text-secondary small fw-bold">Pre-Market Plan</label>
+              <select class="form-select form-select-sm bg-dark text-white border-secondary" name="PreMarketPlanId"
+                [(ngModel)]="Trade.PreMarketPlanId">
+                <option [ngValue]="null">None / Unlinked</option>
+                <option *ngFor="let p of availablePlans" [ngValue]="p.PreMarketPlanId">
+                  {{ p.PlanDate | date:'shortDate' }} - {{ p.Bias }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 3: Lots & Prices -->
+          <div class="row g-2 mb-3">
+            <div class="col-md-2">
+              <label class="form-label text-secondary small fw-bold">Contracts *</label>
+              <input type="number" step="0.01"
+                class="form-control form-control-sm bg-dark text-white border-secondary font-mono" name="Volume"
+                [(ngModel)]="Trade.Volume" (input)="calculateTradeMetrics()" placeholder="1.0" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-secondary small fw-bold">Entry Price *</label>
+              <input type="number" step="0.00001"
+                class="form-control form-control-sm bg-dark text-white border-secondary font-mono" name="OpenPrice"
+                [(ngModel)]="Trade.OpenPrice" (input)="calculateTradeMetrics()" placeholder="20100.50" required />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label text-secondary small fw-bold">Stop Loss</label>
+              <input type="number" step="0.00001"
+                class="form-control form-control-sm bg-dark text-white border-secondary font-mono" name="StopLoss"
+                [(ngModel)]="Trade.StopLoss" (input)="calculateTradeMetrics()" placeholder="20080.00" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label text-secondary small fw-bold">Take Profit</label>
+              <input type="number" step="0.00001"
+                class="form-control form-control-sm bg-dark text-white border-secondary font-mono" name="TakeProfit"
+                [(ngModel)]="Trade.TakeProfit" (input)="calculateTradeMetrics()" placeholder="20160.00" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-secondary small fw-bold">Exit Price</label>
+              <input type="number" step="0.00001"
+                class="form-control form-control-sm bg-dark text-white border-secondary font-mono" name="ClosePrice"
+                [(ngModel)]="Trade.ClosePrice" (input)="calculateTradeMetrics()" placeholder="20150.00" />
+            </div>
+          </div>
+
+          <!-- Real-Time Live HUD Strip -->
+          <div class="p-3 mb-3 rounded bg-dark border border-secondary">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small">
+              <div>
+                <span class="text-secondary">Estimated PnL:</span>
+                <strong [ngClass]="Trade.NetProfit >= 0 ? 'text-success' : 'text-danger'" class="ms-1">
+                  {{ Trade.NetProfit >= 0 ? '+' : '' }}{{ currencySymbol }}{{ Trade.NetProfit | number:'1.2-2' }}
+                </strong>
+              </div>
+              <div>
+                <span class="text-secondary">R-Multiple:</span>
+                <span class="badge ms-1" [ngClass]="(Trade.RMultiple || 0) >= 0 ? 'bg-success' : 'bg-danger'">
+                  {{ (Trade.RMultiple || 0) >= 0 ? '+' : '' }}{{ (Trade.RMultiple || 0) | number:'1.2-2' }}R
+                </span>
+              </div>
+              <div *ngIf="tradePreview?.riskAmount > 0">
+                <span class="text-secondary">Risk at SL:</span>
+                <strong class="text-warning ms-1">-{{ currencySymbol }}{{ tradePreview.riskAmount | number:'1.2-2'
+                  }}</strong>
+              </div>
+              <div *ngIf="tradePreview?.rewardAmount > 0">
+                <span class="text-secondary">Target at TP:</span>
+                <strong class="text-info ms-1">+{{ currencySymbol }}{{ tradePreview.rewardAmount | number:'1.2-2'
+                  }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 4: Net PnL, R-Multiple, Commission, Swap -->
+          <div class="row g-2 mb-3">
+            <div class="col-md-3">
+              <label class="form-label text-secondary small fw-bold">Net PnL ({{ currencySymbol }}) *</label>
+              <input type="number" step="0.01"
+                class="form-control form-control-sm bg-dark text-white border-secondary font-mono fw-bold"
+                [ngClass]="Trade.NetProfit >= 0 ? 'text-success' : 'text-danger'" name="NetProfit"
+                [(ngModel)]="Trade.NetProfit" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-secondary small fw-bold">R-Multiple</label>
+              <input type="number" step="0.01"
+                class="form-control form-control-sm bg-dark text-white border-secondary font-mono" name="RMultiple"
+                [(ngModel)]="Trade.RMultiple" placeholder="2.5" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-secondary small fw-bold">Commission ({{ currencySymbol }})</label>
+              <input type="number" step="0.01"
+                class="form-control form-control-sm bg-dark text-white border-secondary font-mono" name="Commission"
+                [(ngModel)]="Trade.Commission" (input)="calculateTradeMetrics()" placeholder="0.00" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-secondary small fw-bold">Swap / Fees ({{ currencySymbol }})</label>
+              <input type="number" step="0.01"
+                class="form-control form-control-sm bg-dark text-white border-secondary font-mono" name="Swap"
+                [(ngModel)]="Trade.Swap" (input)="calculateTradeMetrics()" placeholder="0.00" />
+            </div>
+          </div>
+
+          <!-- Row 5: Open & Close Time -->
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label class="form-label text-secondary small fw-bold">Entry Time *</label>
+              <input type="datetime-local" class="form-control form-control-sm bg-dark text-white border-secondary"
+                name="OpenTime" [(ngModel)]="Trade.OpenTime" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label text-secondary small fw-bold">Exit Time</label>
+              <input type="datetime-local" class="form-control form-control-sm bg-dark text-white border-secondary"
+                name="CloseTime" [(ngModel)]="Trade.CloseTime" />
+            </div>
+          </div>
+
+          <!-- Row 6: Execution & Discipline Rating (1 to 10) -->
+          <div class="mb-3">
+            <label class="form-label text-secondary small fw-bold d-flex justify-content-between">
+              <span>Execution & Process Rating (1 - 10)</span>
+              <span class="text-warning fw-bold">{{ Trade.PerformanceRating || 8 }} / 10 ⭐</span>
+            </label>
+            <div class="btn-group w-100 btn-group-sm">
+              <button *ngFor="let score of [1,2,3,4,5,6,7,8,9,10]" type="button" class="btn font-mono"
+                [ngClass]="Trade.PerformanceRating === score ? 'btn-warning fw-bold' : 'btn-outline-secondary'"
+                (click)="Trade.PerformanceRating = score">
+                {{ score }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: DYNAMIC CHECKLISTS, CONFLUENCES, SCREENSHOT -->
+        <div class="col-lg-5">
+          <!-- Risk Management Checklist -->
+          <div class="p-3 mb-3 rounded bg-dark border border-secondary">
+            <h6 class="text-warning fw-bold small mb-2 d-flex align-items-center justify-content-between">
+              <span><i class="bi bi-shield-check me-1"></i> Risk Management Checklist</span>
+              <span class="badge bg-secondary font-mono">{{ riskCriteriaList.length }} Rules</span>
+            </h6>
+            <div *ngIf="riskCriteriaList.length === 0" class="text-secondary small">
+              No active risk rules. Add them in System Settings.
+            </div>
+            <div *ngFor="let c of riskCriteriaList" class="form-check mb-2">
+              <input class="form-check-input cursor-pointer" type="checkbox" [id]="'risk_' + c.CriterionId"
+                [(ngModel)]="selectedRiskCriteria[c.CriterionId]" [name]="'risk_' + c.CriterionId">
+              <label class="form-check-label text-light small cursor-pointer" [for]="'risk_' + c.CriterionId">
+                <span class="fw-bold">{{ c.Title }}</span>
+                <span class="text-secondary d-block small" *ngIf="c.Description">{{ c.Description }}</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Trade Execution Setup Checklist -->
+          <div class="p-3 mb-3 rounded bg-dark border border-secondary">
+            <h6 class="text-info fw-bold small mb-2 d-flex align-items-center justify-content-between">
+              <span><i class="bi bi-check2-square me-1"></i> Trade Setup Checklist</span>
+              <span class="badge bg-secondary font-mono">{{ tradeCriteriaList.length }} Criteria</span>
+            </h6>
+            <div *ngIf="tradeCriteriaList.length === 0" class="text-secondary small">
+              No active setup criteria. Add them in System Settings.
+            </div>
+            <div *ngFor="let c of tradeCriteriaList" class="form-check mb-2">
+              <input class="form-check-input cursor-pointer" type="checkbox" [id]="'trade_' + c.CriterionId"
+                [(ngModel)]="selectedTradeCriteria[c.CriterionId]" [name]="'trade_' + c.CriterionId">
+              <label class="form-check-label text-light small cursor-pointer" [for]="'trade_' + c.CriterionId">
+                <span class="fw-bold">{{ c.Title }}</span>
+                <span class="text-secondary d-block small" *ngIf="c.Description">{{ c.Description }}</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Confluences & ICT Setup Tags -->
+          <div class="mb-3">
+            <label class="form-label text-secondary small fw-bold d-flex justify-content-between align-items-center">
+              <span>SMC / ICT Confluences</span>
+              <span class="text-muted" style="font-size: 0.75rem;">Click pills to toggle</span>
+            </label>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <span *ngFor="let tag of smcTags" class="badge cursor-pointer font-mono"
+                [ngClass]="hasSmcTag(tag) ? 'bg-primary text-white border border-primary' : 'bg-dark text-secondary border border-secondary'"
+                (click)="toggleSmcTag(tag)">
+                <i class="bi" [ngClass]="hasSmcTag(tag) ? 'bi-check2' : 'bi-plus'"></i> {{ tag }}
+              </span>
+            </div>
+            <textarea class="form-control form-control-sm bg-dark text-white border-secondary font-mono" rows="2"
+              name="Confluences" [(ngModel)]="Trade.Confluences"
+              placeholder="e.g. HTF PD Array, 4H Key Level, London High Sweep, 1m MSS"></textarea>
+          </div>
+
+          <!-- Trade Management -->
+          <div class="mb-3">
+            <label class="form-label text-secondary small fw-bold">Trade Management</label>
+            <textarea class="form-control form-control-sm bg-dark text-white border-secondary font-mono" rows="2"
+              name="TradeManagement" [(ngModel)]="Trade.TradeManagement"
+              placeholder="e.g. Trimmed 50% at 2R, moved SL to BE, trailed under 5m fractal"></textarea>
+          </div>
+
+          <!-- Psychological Discipline & Mistakes -->
+          <div class="mb-3">
+            <label class="form-label text-secondary small fw-bold d-flex justify-content-between align-items-center">
+              <span>Execution Discipline & Emotional Leaks</span>
+              <span class="text-muted" style="font-size: 0.75rem;">Behavioral Flags</span>
+            </label>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <span *ngFor="let badge of mistakeBadges" class="badge cursor-pointer font-mono"
+                [ngClass]="hasMistakeTag(badge) ? 'bg-danger text-white border border-danger' : 'bg-dark text-secondary border border-secondary'"
+                (click)="toggleMistakeTag(badge)">
+                <i class="bi" [ngClass]="hasMistakeTag(badge) ? 'bi-exclamation-triangle-fill' : 'bi-plus'"></i> {{
+                badge }}
+              </span>
+            </div>
+            <div
+              class="d-flex align-items-center gap-3 p-2 rounded bg-dark border border-secondary mb-2 font-mono small">
+              <span class="text-secondary">Execution Score:</span>
+              <div class="d-flex align-items-center gap-1">
+                <span *ngFor="let star of [1,2,3,4,5]" class="cursor-pointer"
+                  (click)="Trade.PerformanceRating = star * 2">
+                  <i class="bi fs-5"
+                    [ngClass]="(Trade.PerformanceRating || 8) >= star * 2 ? 'bi-star-fill text-warning' : 'bi-star text-secondary'"></i>
+                </span>
+                <span class="ms-2 text-white fw-bold">{{ Trade.PerformanceRating || 8 }}/10</span>
+              </div>
+            </div>
+            <textarea class="form-control form-control-sm bg-dark text-white border-secondary font-mono" rows="2"
+              name="Notes" [(ngModel)]="Trade.Notes"
+              placeholder="What emotions were present? Did you execute cleanly according to plan?"></textarea>
+          </div>
+
+          <!-- Multi-Screenshot Attachments -->
+          <div class="mb-3">
+            <label
+              class="form-label text-secondary small fw-bold d-flex justify-content-between align-items-center mb-2">
+              <span>Multi-Timeframe Screenshots (HTF, Entry, Exit)</span>
+              <span class="text-info small cursor-pointer"
+                *ngIf="Trade.ScreenshotUrl || screenshotHtfUrl || screenshotExitUrl"
+                (click)="openAllScreenshotsLightbox(Trade)">
+                <i class="bi bi-arrows-fullscreen me-1"></i> Gallery Lightbox
+              </span>
+            </label>
+            <div class="row g-2">
+              <!-- HTF Setup -->
+              <div class="col-4">
+                <div class="p-2 rounded bg-dark border border-secondary text-center">
+                  <span class="text-secondary small font-mono d-block mb-1">1. HTF Context</span>
+                  <input type="file" accept="image/*"
+                    class="form-control form-control-sm bg-transparent text-white border-0 py-0"
+                    style="font-size: 0.7rem;" (change)="onHtfScreenshotSelected($event)">
+                  <div *ngIf="screenshotHtfUrl" class="mt-1 position-relative cursor-pointer"
+                    (click)="openImageLightbox(screenshotHtfUrl, 'HTF Context')">
+                    <img [src]="screenshotHtfUrl" class="img-fluid rounded"
+                      style="max-height: 60px; object-fit: contain;">
+                  </div>
+                </div>
+              </div>
+              <!-- Entry Trigger -->
+              <div class="col-4">
+                <div class="p-2 rounded bg-dark border border-secondary text-center">
+                  <span class="text-secondary small font-mono d-block mb-1">2. Entry Trigger</span>
+                  <input type="file" accept="image/*"
+                    class="form-control form-control-sm bg-transparent text-white border-0 py-0"
+                    style="font-size: 0.7rem;" (change)="onScreenshotSelected($event)">
+                  <div *ngIf="Trade.ScreenshotUrl" class="mt-1 position-relative cursor-pointer"
+                    (click)="openImageLightbox(Trade.ScreenshotUrl, 'Entry Trigger')">
+                    <img [src]="resolveImageUrl(Trade.ScreenshotUrl)" class="img-fluid rounded"
+                      style="max-height: 60px; object-fit: contain;">
+                  </div>
+                </div>
+              </div>
+              <!-- Exit / Management -->
+              <div class="col-4">
+                <div class="p-2 rounded bg-dark border border-secondary text-center">
+                  <span class="text-secondary small font-mono d-block mb-1">3. Exit / Close</span>
+                  <input type="file" accept="image/*"
+                    class="form-control form-control-sm bg-transparent text-white border-0 py-0"
+                    style="font-size: 0.7rem;" (change)="onExitScreenshotSelected($event)">
+                  <div *ngIf="screenshotExitUrl" class="mt-1 position-relative cursor-pointer"
+                    (click)="openImageLightbox(screenshotExitUrl, 'Exit Management')">
+                    <img [src]="screenshotExitUrl" class="img-fluid rounded"
+                      style="max-height: 60px; object-fit: contain;">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="d-flex justify-content-end gap-2 pt-3 border-top border-secondary mt-3">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="closeLogTradePanel()">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm fw-bold px-4" [disabled]="dataLoading">
+          <span *ngIf="dataLoading" class="spinner-border spinner-border-sm me-1"></span>
+          <span>{{ Trade.TradeId > 0 ? 'Update Trade Log' : 'Save Executed Trade' }}</span>
+        </button>
+      </div>
+    </form>
+  </app-sliding-panel>
+
+  <!-- MT5 & Historical Deals Import Modal -->
+  <app-import-modal #importModal [tradingAccounts]="TradingAccountList" [existingTrades]="TradeList"
+    [selectedAccountId]="SelectedAccountId || (TradingAccountList.length > 0 ? TradingAccountList[0].TradingAccountId : 1)"
+    (importCompleted)="onImportCompleted($event)">
+  </app-import-modal>
+
+  <!-- MT5 Synchronization Instructions Modal -->
+  <div class="modal fade" id="modalJournalSyncInstructions" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header border-bottom border-secondary">
+          <h5 class="modal-title font-mono fw-bold text-white">
+            <i class="bi bi-hdd-network text-info me-2"></i>MetaTrader 5 Account Synchronization
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body font-sans">
+          <div class="p-3 mb-3 rounded bg-dark border border-secondary font-mono small">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Target Broker:</span>
+              <strong class="text-white">{{ syncInfo?.broker || 'FundedTraderMarkets' }}</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Server:</span>
+              <strong class="text-warning">{{ syncInfo?.server || 'FundedTraderMarkets-Server' }}</strong>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Login ID:</span>
+              <strong class="text-info">#{{ syncInfo?.accountNumber || '264597' }}</strong>
+            </div>
+          </div>
+
+          <h6 class="fw-bold text-white mb-2">Setup Steps to Synchronize:</h6>
+          <ol class="small text-muted ps-3 mb-3">
+            <li class="mb-2">
+              <strong>Open MetaTrader 5</strong> on this computer and log in to <span
+                class="text-warning">FundedTraderMarkets-Server</span> using account <span class="text-info">#{{
+                syncInfo?.accountNumber || '264597' }}</span>.
+            </li>
+            <li class="mb-2">
+              In MT5 <strong>Navigator</strong> window (Ctrl+N), expand <strong>Expert Advisors</strong> and locate
+              <strong class="text-white">MyTradeLab_Sync</strong>.
+            </li>
+            <li class="mb-2">
+              Drag and drop <strong>MyTradeLab_Sync</strong> onto any open chart. Check "Allow Algo Trading".
+            </li>
+            <li>
+              Once attached, the EA exports account balance, equity, and deal history. Click <strong>Sync Now</strong>
+              below.
+            </li>
+          </ol>
+
+          <div class="alert alert-info py-2 px-3 small font-mono mb-0" style="font-size: 0.78rem;">
+            <i class="bi bi-shield-check me-1"></i> Strictly read-only connection. Zero order placement or trade
+            execution.
+          </div>
+        </div>
+        <div class="modal-footer border-top border-secondary">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-success btn-sm font-mono fw-bold px-3" (click)="syncMt5Account()"
+            [disabled]="isSyncing">
+            <i class="bi bi-arrow-repeat me-1" [class.spin]="isSyncing"></i> Sync Now
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- =================================================================== -->
+  <!-- MODAL: INSPECT TRADE DETAILS & UNDERLYING BROKER DEALS              -->
+  <!-- =================================================================== -->
+  <div class="modal fade" id="modalTradeDetails" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content border-secondary shadow-lg"
+        style="background: #0d121c; color: #fff; border-radius: 12px;">
+        <div class="modal-header border-bottom border-secondary" style="background: rgba(14, 165, 233, 0.08);">
+          <div class="d-flex align-items-center gap-2">
+            <div
+              style="width: 34px; height: 34px; border-radius: 8px; background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.3); display: flex; align-items: center; justify-content: center; color: #38bdf8;">
+              <i class="bi bi-diagram-3 fs-5"></i>
+            </div>
+            <div>
+              <h5 class="modal-title font-mono fw-bold m-0" style="font-size: 1.05rem;">
+                Trade #{{ selectedTradeDetails?.PositionTicket || selectedTradeDetails?.TradeId }} Lifecycle
+              </h5>
+              <small class="text-muted font-sans" style="font-size: 0.75rem;">
+                Consolidated Economic Trade & Individual Broker Deals
+              </small>
+            </div>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body font-sans" *ngIf="selectedTradeDetails">
+          <!-- Trade Summary Strip -->
+          <div class="row g-2 mb-3 font-mono small">
+            <div class="col-3 p-2 rounded"
+              style="background: rgba(255,255,255,0.02); border: 1px solid var(--mq-border-default);">
+              <small class="text-muted d-block">Symbol / Direction</small>
+              <strong class="text-white">{{ selectedTradeDetails.Symbol }}</strong>
+              <span class="badge ms-1"
+                [ngClass]="selectedTradeDetails.TradeType === 1 ? 'badge-positive' : 'badge-negative'">
+                {{ selectedTradeDetails.TradeType === 1 ? 'BUY' : 'SELL' }}
+              </span>
+            </div>
+            <div class="col-3 p-2 rounded"
+              style="background: rgba(255,255,255,0.02); border: 1px solid var(--mq-border-default);">
+              <small class="text-muted d-block">Total Volume</small>
+              <strong class="text-white">{{ selectedTradeDetails.Volume | number:'1.2-4' }} Lots</strong>
+            </div>
+            <div class="col-3 p-2 rounded"
+              style="background: rgba(255,255,255,0.02); border: 1px solid var(--mq-border-default);">
+              <small class="text-muted d-block">Avg Entry / Exit</small>
+              <div class="text-white">{{ selectedTradeDetails.OpenPrice | number:'1.2-5' }}</div>
+              <small class="text-muted">{{ selectedTradeDetails.ClosePrice ? (selectedTradeDetails.ClosePrice |
+                number:'1.2-5') : 'OPEN' }}</small>
+            </div>
+            <div class="col-3 p-2 rounded"
+              style="background: rgba(255,255,255,0.02); border: 1px solid var(--mq-border-default);">
+              <small class="text-muted d-block">Net Realized PnL</small>
+              <strong class="fs-6" [ngClass]="selectedTradeDetails.NetProfit >= 0 ? 'text-positive' : 'text-negative'">
+                {{ selectedTradeDetails.NetProfit >= 0 ? '+' : '' }}{{ getTradeCurrencySymbol(selectedTradeDetails) }}{{
+                selectedTradeDetails.NetProfit | number:'1.2-2'
+                }}
+              </strong>
+            </div>
+          </div>
+
+          <!-- Underlying Broker Deals Table -->
+          <h6 class="fw-bold font-mono text-white mb-2">
+            <i class="bi bi-list-check text-info me-2"></i>Underlying Broker Execution Deals ({{
+            dealBreakdownList.length }})
+          </h6>
+
+          <div class="table-responsive" *ngIf="dealBreakdownList.length > 0">
+            <table class="table table-dark table-hover font-mono small align-middle mb-0">
+              <thead style="background: rgba(255,255,255,0.03);">
+                <tr class="text-muted">
+                  <th>Deal Ticket</th>
+                  <th>Entry Type</th>
+                  <th>Type</th>
+                  <th>Volume</th>
+                  <th>Price</th>
+                  <th>Profit</th>
+                  <th>Commission</th>
+                  <th>Swap</th>
+                  <th>Time (UTC)</th>
+                  <th>Comment</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let d of dealBreakdownList">
+                  <td class="text-muted">#{{ d.DealTicket }}</td>
+                  <td>
+                    <span class="badge"
+                      [ngClass]="d.EntryType?.includes('IN') && !d.EntryType?.includes('OUT') ? 'bg-primary' : 'bg-warning text-dark'">
+                      {{ d.EntryType?.replace('DEAL_ENTRY_', '') }}
+                    </span>
+                  </td>
+                  <td>{{ d.DealType?.replace('DEAL_TYPE_', '') }}</td>
+                  <td>{{ d.Volume | number:'1.2-4' }}</td>
+                  <td>{{ d.Price | number:'1.2-5' }}</td>
+                  <td [ngClass]="d.Profit >= 0 ? 'text-positive' : 'text-negative'">
+                    {{ d.Profit >= 0 ? '+' : '' }}{{ getTradeCurrencySymbol(selectedTradeDetails) }}{{ d.Profit | number:'1.2-2' }}
+                  </td>
+                  <td class="text-muted">{{ getTradeCurrencySymbol(selectedTradeDetails) }}{{ d.Commission | number:'1.2-2' }}</td>
+                  <td class="text-muted">{{ getTradeCurrencySymbol(selectedTradeDetails) }}{{ d.Swap | number:'1.2-2' }}</td>
+                  <td class="text-muted" style="font-size: 0.75rem;">{{ getTradeDisplayTime(d.ExecutionTimeUtc, 'DeltaExchange') | date:'short' }}</td>
+                  <td class="text-muted font-sans" style="font-size: 0.75rem;">{{ d.Comment || '--' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="text-center py-4 text-muted" *ngIf="dealBreakdownList.length === 0">
+            <p class="m-0">Single aggregated trade execution or manual journal record.</p>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top border-secondary">
+          <button type="button" class="btn btn-secondary btn-sm font-mono" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: GEMINI AI TRADE REVIEW & BEHAVIORAL COACH                     -->
+  <!-- =================================================================== -->
+  <div class="modal fade" id="modalAiCoachReview" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content border-warning shadow-lg"
+        style="background: #0d121c; color: #fff; border-radius: 14px;">
+        <div class="modal-header border-bottom border-secondary"
+          style="background: linear-gradient(90deg, rgba(245, 158, 11, 0.12), rgba(14, 165, 233, 0.08));">
+          <div class="d-flex align-items-center gap-2">
+            <div
+              style="width: 38px; height: 38px; border-radius: 10px; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.4); display: flex; align-items: center; justify-content: center; color: #fbbf24;">
+              <i class="bi bi-stars fs-5"></i>
+            </div>
+            <div>
+              <h5 class="modal-title font-mono fw-bold m-0" style="font-size: 1.1rem;">
+                Gemini AI Trade Review & Behavioral Coach
+              </h5>
+              <small class="text-muted font-sans" style="font-size: 0.75rem;">
+                Trade #{{ selectedAiTrade?.PositionTicket || selectedAiTrade?.TradeId }} — {{ selectedAiTrade?.Symbol }}
+                {{ selectedAiTrade?.TradeType === 1 ? 'BUY' : 'SELL' }}
+              </small>
+            </div>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body font-sans p-4">
+          <!-- Loading State Spinner -->
+          <div class="text-center py-5" *ngIf="aiReviewLoading">
+            <div class="spinner-border text-warning mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+            <h6 class="font-mono text-white fw-bold">Analyzing Trade Execution against Playbook...</h6>
+            <p class="text-muted small m-0">Institutional evaluation via Google Gemini 2.5 Flash</p>
+          </div>
+
+          <!-- Review Content -->
+          <div *ngIf="!aiReviewLoading && aiReviewResult">
+            <!-- Top Gauge & Score Strip -->
+            <div class="p-3 mb-3 rounded"
+              style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08);">
+              <div class="row align-items-center">
+                <div class="col-md-5 text-center border-end border-secondary">
+                  <span class="text-muted small text-uppercase font-mono fw-semibold d-block mb-1">Playbook
+                    Adherence</span>
+                  <div class="d-flex justify-content-center align-items-baseline gap-1 my-1">
+                    <span class="display-5 fw-bold font-mono"
+                      [style.color]="getScoreGaugeColor(aiReviewResult.PlaybookAdherenceScore)">
+                      {{ aiReviewResult.PlaybookAdherenceScore }}
+                    </span>
+                    <span class="fs-4 text-muted font-mono">/100</span>
+                  </div>
+                  <!-- Progress Bar -->
+                  <div class="progress mx-auto"
+                    style="height: 8px; max-width: 180px; background: rgba(255,255,255,0.1);">
+                    <div class="progress-bar" role="progressbar" [style.width.%]="aiReviewResult.PlaybookAdherenceScore"
+                      [style.background-color]="getScoreGaugeColor(aiReviewResult.PlaybookAdherenceScore)">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-md-7 ps-md-4">
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small text-uppercase font-mono">Execution Rating:</span>
+                    <span class="badge font-mono px-2 py-1"
+                      [ngClass]="aiReviewResult.ExecutionRating === 'EXCELLENT' ? 'badge-mistake-green' : (aiReviewResult.ExecutionRating === 'GOOD' ? 'badge-interactive' : (aiReviewResult.ExecutionRating === 'SUBOPTIMAL' ? 'badge-mistake-amber' : 'badge-mistake-red'))">
+                      {{ aiReviewResult.ExecutionRating }}
+                    </span>
+                  </div>
+                  <div class="mb-2">
+                    <span class="text-muted small font-mono d-block mb-1">Behavioral Mistake Tags:</span>
+                    <div class="d-flex flex-wrap gap-1"
+                      *ngIf="aiReviewResult.BehavioralMistakes && aiReviewResult.BehavioralMistakes.length > 0">
+                      <span *ngFor="let tag of aiReviewResult.BehavioralMistakes" class="badge px-2 py-1 font-mono"
+                        [ngClass]="getMistakeTagClass(tag)">
+                        <i class="bi bi-tag-fill me-1" style="font-size: 0.7rem;"></i>{{ tag }}
+                      </span>
+                    </div>
+                    <div *ngIf="!aiReviewResult.BehavioralMistakes || aiReviewResult.BehavioralMistakes.length === 0">
+                      <span class="badge badge-mistake-green px-2 py-1 font-mono">
+                        <i class="bi bi-check-circle-fill me-1"></i>DISCIPLINED (No Biases Detected)
+                      </span>
+                    </div>
+                  </div>
+                  <div class="text-muted small font-mono">
+                    <span>Net Result: </span>
+                    <strong [ngClass]="selectedAiTrade?.NetProfit >= 0 ? 'text-positive' : 'text-negative'">
+                      {{ selectedAiTrade?.NetProfit >= 0 ? '+' : '' }}{{ currencySymbol }}{{ selectedAiTrade?.NetProfit
+                      | number:'1.2-2' }}
+                    </strong>
+                    <span class="ms-2">R: {{ selectedAiTrade?.RMultiple ? (selectedAiTrade.RMultiple + 'R') : 'N/A'
+                      }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Strategy Alignment Critique -->
+            <div class="mb-3 p-3 rounded"
+              style="background: rgba(14, 165, 233, 0.05); border: 1px solid rgba(14, 165, 233, 0.2);">
+              <h6 class="font-mono text-info fw-bold mb-1 d-flex align-items-center gap-2">
+                <i class="bi bi-bullseye"></i>
+                <span>Strategy Alignment Analysis</span>
+              </h6>
+              <p class="small text-light m-0 font-sans" style="line-height: 1.5;">
+                {{ aiReviewResult.StrategyAlignmentSummary }}
+              </p>
+            </div>
+
+            <!-- Identified Execution Flaws -->
+            <div class="mb-3 p-3 rounded"
+              *ngIf="aiReviewResult.ExecutionFlaws && aiReviewResult.ExecutionFlaws.length > 0"
+              style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2);">
+              <h6 class="font-mono text-danger fw-bold mb-2 d-flex align-items-center gap-2">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>Identified Execution Flaws & Psychological Traps</span>
+              </h6>
+              <ul class="small text-light m-0 ps-3">
+                <li *ngFor="let flaw of aiReviewResult.ExecutionFlaws" class="mb-1">
+                  {{ flaw }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- Actionable Coach Feedback -->
+            <div class="mb-3 p-3 rounded"
+              style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.25);">
+              <h6 class="font-mono text-warning fw-bold mb-1 d-flex align-items-center gap-2">
+                <i class="bi bi-chat-quote-fill"></i>
+                <span>Actionable Institutional Advice</span>
+              </h6>
+              <p class="small text-light m-0 font-sans" style="line-height: 1.5;">
+                {{ aiReviewResult.ActionableAdvice }}
+              </p>
+            </div>
+
+            <!-- What to Improve on Next Trade -->
+            <div class="p-3 rounded"
+              style="background: rgba(0, 214, 163, 0.06); border: 1px solid rgba(0, 214, 163, 0.25);">
+              <h6 class="font-mono text-positive fw-bold mb-1 d-flex align-items-center gap-2">
+                <i class="bi bi-arrow-right-circle-fill"></i>
+                <span>What to Improve on Next Trade</span>
+              </h6>
+              <p class="small text-light m-0 fw-semibold font-sans" style="line-height: 1.5;">
+                {{ aiReviewResult.NextTradeFocus }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top border-secondary d-flex justify-content-between">
+          <button type="button" class="btn btn-outline-warning btn-sm font-mono"
+            (click)="runGeminiAiReview(selectedAiTrade?.TradeId)" [disabled]="aiReviewLoading">
+            <i class="bi bi-arrow-repeat me-1" [class.spin]="aiReviewLoading"></i> Re-Analyze
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm font-mono" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: SUNDAY WEEKLY TRADING DEBRIEF VIA GEMINI AI                  -->
+  <!-- =================================================================== -->
+  <div class="modal fade" id="modalWeeklyDebrief" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content border-info shadow-lg" style="background: #0d121c; color: #fff; border-radius: 14px;">
+        <div class="modal-header border-bottom border-secondary" style="background: rgba(14, 165, 233, 0.1);">
+          <div class="d-flex align-items-center gap-2">
+            <div
+              style="width: 38px; height: 38px; border-radius: 10px; background: rgba(14, 165, 233, 0.2); border: 1px solid rgba(14, 165, 233, 0.4); display: flex; align-items: center; justify-content: center; color: #38bdf8;">
+              <i class="bi bi-calendar-check fs-5"></i>
+            </div>
+            <div>
+              <h5 class="modal-title font-mono fw-bold m-0" style="font-size: 1.1rem;">
+                Weekly Performance Debrief & Psychology Review
+              </h5>
+              <small class="text-muted font-sans" style="font-size: 0.75rem;">
+                Institutional Risk Sentinel & Weekly Playbook Adherence
+              </small>
+            </div>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body font-sans p-4">
+          <div class="text-center py-5" *ngIf="weeklyDebriefLoading">
+            <div class="spinner-border text-info mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+            <h6 class="font-mono text-white fw-bold">Synthesizing Past 7 Days of Trades...</h6>
+            <p class="text-muted small m-0">Compiling psychological patterns and drawdown metrics via Gemini AI</p>
+          </div>
+
+          <div *ngIf="!weeklyDebriefLoading && weeklyDebriefResult">
+            <!-- Weekly KPI Strip -->
+            <div class="row g-2 mb-3 font-mono small">
+              <div class="col-3 p-2 rounded text-center"
+                style="background: rgba(255,255,255,0.02); border: 1px solid var(--mq-border-default);">
+                <small class="text-muted d-block">Trades Analyzed</small>
+                <strong class="fs-5 text-white">{{ weeklyDebriefResult.TotalTrades }}</strong>
+              </div>
+              <div class="col-3 p-2 rounded text-center"
+                style="background: rgba(255,255,255,0.02); border: 1px solid var(--mq-border-default);">
+                <small class="text-muted d-block">Win Rate</small>
+                <strong class="fs-5 text-primary">{{ weeklyDebriefResult.WinRate | number:'1.1-1' }}%</strong>
+              </div>
+              <div class="col-3 p-2 rounded text-center"
+                style="background: rgba(255,255,255,0.02); border: 1px solid var(--mq-border-default);">
+                <small class="text-muted d-block">Net Weekly PnL</small>
+                <strong class="fs-5" [ngClass]="weeklyDebriefResult.NetProfit >= 0 ? 'text-positive' : 'text-negative'">
+                  {{ weeklyDebriefResult.NetProfit >= 0 ? '+' : '' }}{{ currencySymbol }}{{
+                  weeklyDebriefResult.NetProfit | number:'1.2-2'
+                  }}
+                </strong>
+              </div>
+              <div class="col-3 p-2 rounded text-center"
+                style="background: rgba(255,255,255,0.02); border: 1px solid var(--mq-border-default);">
+                <small class="text-muted d-block">Max Drawdown</small>
+                <strong class="fs-5 text-warning">{{ weeklyDebriefResult.CurrentDrawdown | number:'1.2-2' }}%</strong>
+              </div>
+            </div>
+
+            <!-- Psychological Assessment -->
+            <div class="mb-3 p-3 rounded"
+              style="background: rgba(14, 165, 233, 0.05); border: 1px solid rgba(14, 165, 233, 0.2);">
+              <h6 class="font-mono text-info fw-bold mb-1">
+                <i class="bi bi-brain me-1"></i> Psychological & Behavioral Assessment
+              </h6>
+              <p class="small text-light m-0 font-sans" style="line-height: 1.5;">
+                {{ weeklyDebriefResult.PsychologicalAssessment }}
+              </p>
+            </div>
+
+            <!-- Risk Sentinel Observations -->
+            <div class="mb-3 p-3 rounded"
+              style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.2);">
+              <h6 class="font-mono text-warning fw-bold mb-1">
+                <i class="bi bi-shield-check me-1"></i> Quantitative Risk Sentinel Observations
+              </h6>
+              <p class="small text-light m-0 font-sans" style="line-height: 1.5;">
+                {{ weeklyDebriefResult.RiskSentinelObservations }}
+              </p>
+            </div>
+
+            <!-- Action Plan for Coming Week -->
+            <div class="p-3 rounded"
+              style="background: rgba(0, 214, 163, 0.05); border: 1px solid rgba(0, 214, 163, 0.25);">
+              <h6 class="font-mono text-positive fw-bold mb-2">
+                <i class="bi bi-list-check me-1"></i> Strategic Action Plan for Coming Week
+              </h6>
+              <ul class="small text-light m-0 ps-3">
+                <li *ngFor="let item of weeklyDebriefResult.ActionPlanForNextWeek" class="mb-1">
+                  {{ item }}
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top border-secondary">
+          <button type="button" class="btn btn-secondary btn-sm font-mono" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Fullscreen Image Lightbox -->
+  <app-image-lightbox [isOpen]="isLightboxOpen" [images]="lightboxImages" [initialIndex]="lightboxIndex"
+    (closed)="isLightboxOpen = false">
+  </app-image-lightbox>
+</main>

@@ -1,0 +1,61 @@
+.reflections-container {
+  min-height: calc(100vh - 60px);
+  background: var(--mq-bg-app, #000000);
+  color: var(--mq-text-primary, #F3F4F6);
+}
+
+.bg-surface {
+  background: var(--mq-surface-elevated, #0D0D0D);
+}
+
+.stat-card {
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(76, 141, 255, 0.4) !important;
+}
+
+.reflection-card {
+  transition: border-color 0.2s;
+}
+
+.reflection-card:hover {
+  border-color: rgba(76, 141, 255, 0.3) !important;
+}
+
+.whitespace-pre {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   DAY THEME (LIGHT MODE) OVERRIDES
+   ========================================================================== */
+:host-context(body.theme-light) .bg-surface {
+  background: #FFFFFF !important;
+}
+
+:host-context(body.theme-light) .stat-card,
+:host-context(body.theme-light) .reflection-card {
+  background: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+:host-context(body.theme-light) .reflections-container,
+:host-context([data-theme="light"]) .reflections-container {
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+}
+
+:host-context(body.theme-light) .text-white,
+:host-context([data-theme="light"]) .text-white {
+  color: #0F172A !important;
+}
+

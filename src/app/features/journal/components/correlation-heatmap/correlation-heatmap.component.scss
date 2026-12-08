@@ -1,0 +1,17 @@
+.btn-xs {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.72rem;
+}
+
+.text-positive {
+  color: #00D6A3 !important;
+}
+
+.text-negative {
+  color: #FF5D73 !important;
+}
+
+td:hover {
+  outline: 2px solid #38BDF8;
+  z-index: 5;
+}

@@ -1,0 +1,29 @@
+.modal-dark {
+  background: var(--mq-surface-elevated, #151C2C);
+  border: 1px solid var(--mq-border-default, #273449);
+  color: var(--mq-text-primary, #F3F4F6);
+  border-radius: 10px;
+}
+
+.drop-zone {
+  background: var(--mq-surface-primary, #111827);
+  border-style: dashed !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.drop-zone:hover, .drop-zone.drag-over {
+  background: rgba(59, 130, 246, 0.08);
+  border-color: var(--mq-interactive-blue, #3B82F6) !important;
+}
+
+.table-header-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--mq-surface-primary, #111827);
+}
+
+.stat-card {
+  text-align: center;
+}

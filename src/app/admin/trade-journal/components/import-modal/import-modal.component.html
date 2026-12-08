@@ -1,0 +1,286 @@
+<div class="modal fade" id="modalImportTrades" tabindex="-1" role="dialog" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
+    <div class="modal-content modal-dark">
+      <!-- Modal Header -->
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title font-mono fw-bold text-white">
+          <i class="bi bi-file-earmark-arrow-up text-info me-2"></i> MT5 & Historical Deals Ingestion
+        </h5>
+        <button type="button" class="btn-close btn-close-white" (click)="closeModal()" aria-label="Close"></button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body p-3">
+        <!-- Configuration Strip -->
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label text-secondary small mb-1">Destination Trading Account <span class="text-danger">*</span></label>
+            <select class="form-select form-select-sm bg-dark text-white border-secondary" [(ngModel)]="selectedAccountId">
+              <option *ngFor="let acc of tradingAccounts" [value]="acc.TradingAccountId">
+                {{ acc.AccountName }} ({{ acc.Broker }} - {{ acc.AccountNumber }})
+              </option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-secondary small mb-1">Broker Server Timezone Offset</label>
+            <select class="form-select form-select-sm bg-dark text-white border-secondary" [(ngModel)]="timezoneOffsetHours" (ngModelChange)="onTimezoneChange()">
+              <option [ngValue]="-5">UTC-5 (New York EST)</option>
+              <option [ngValue]="0">UTC+0 (London / Standard UTC)</option>
+              <option [ngValue]="2">UTC+2 (Standard European / Cyprus Broker)</option>
+              <option [ngValue]="3">UTC+3 (Eastern European / Daylight Savings)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Drop Zone (When no file is parsed yet) -->
+        <div 
+          *ngIf="!fileParsed"
+          class="drop-zone p-4 text-center rounded border border-secondary border-dashed"
+          [class.drag-over]="isDragging"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)">
+          <i class="bi bi-cloud-arrow-up display-5 text-info mb-2 d-block"></i>
+          <h6 class="text-white fw-bold">Drag & Drop MT5 HTML Report, Excel (.xlsx/.xls) or Deals CSV</h6>
+          <p class="text-muted small mb-3">Supports official MT5 HTML reports (ReportHistory.html), Excel workbooks (.xlsx/.xls), or Deals CSV / TSV exports</p>
+          <input type="file" #fileInput class="d-none" accept=".html,.htm,.csv,.txt,.tsv,.xlsx,.xls" (change)="onFileSelected($event)">
+          <button type="button" class="btn btn-outline-info btn-sm" (click)="fileInput.click()">
+            <i class="bi bi-folder2-open me-1"></i> Browse Local File
+          </button>
+        </div>
+
+        <!-- Reconciliation Preview (When file is loaded) -->
+        <div *ngIf="fileParsed">
+          <!-- Multi-Worksheet Selector and Format Header -->
+          <div class="card bg-dark border-secondary mb-3 p-2">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary font-mono px-2 py-1">
+                  <i class="bi bi-file-earmark-spreadsheet me-1"></i> {{ detectedFormat || 'Excel Transactions' }}
+                </span>
+                <span class="text-white-50 small" *ngIf="fileName">{{ fileName }} ({{ fileSize }})</span>
+              </div>
+
+              <!-- Interactive Worksheet Selection Tabs -->
+              <div class="d-flex align-items-center gap-2" *ngIf="availableWorksheets.length > 0">
+                <label class="text-secondary small font-mono mb-0 text-nowrap"><i class="bi bi-layers me-1"></i> Worksheet:</label>
+                <div class="btn-group btn-group-sm flex-wrap" role="group">
+                  <button 
+                    *ngFor="let ws of availableWorksheets"
+                    type="button" 
+                    class="btn font-mono btn-sm"
+                    [ngClass]="ws.SheetName === selectedWorksheet ? 'btn-info text-dark fw-bold' : 'btn-outline-secondary'"
+                    [disabled]="isLoading"
+                    (click)="onWorksheetChange(ws.SheetName)"
+                    [title]="ws.DetectedFormat + (ws.IsSummarySheet ? ' (Summary - not recommended)' : '')">
+                    {{ ws.SheetName }} ({{ ws.RowCount }} rows)
+                    <span *ngIf="ws.RecommendedForImport" class="badge bg-success ms-1 small">Rec</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Column Mappings Viewer -->
+            <div class="mt-2 pt-2 border-top border-secondary border-opacity-50" *ngIf="hasColumnMappings()">
+              <button class="btn btn-link btn-sm text-info p-0 small text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#collapseColMap">
+                <i class="bi bi-diagram-3 me-1"></i> Detected Column Mappings ({{ getColumnMappingCount() }} headers matched) &darr;
+              </button>
+              <div class="collapse mt-1" id="collapseColMap">
+                <div class="d-flex flex-wrap gap-1 p-2 bg-black rounded border border-secondary small font-mono">
+                  <span *ngFor="let item of getColumnMappingEntries()" class="badge bg-dark border border-secondary text-light">
+                    {{ item.key }} &rarr; <span class="text-info">{{ item.val }}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Candlestick Bar File Notice -->
+          <div class="alert alert-info bg-opacity-10 border border-info p-3 mb-3 d-flex align-items-center justify-content-between" *ngIf="isCandleBarFile">
+            <div>
+              <h6 class="text-info fw-bold mb-1">
+                <i class="bi bi-graph-up me-2"></i> Candlestick (OHLCV) Bar Data Detected
+              </h6>
+              <p class="small text-white-50 mb-0">
+                This file contains historical price candlestick bars rather than closed trades. You can visualize and simulate price action using this data in Historical Replay.
+              </p>
+            </div>
+            <button type="button" class="btn btn-info btn-sm text-dark font-mono fw-bold text-nowrap ms-3" (click)="navigateToBacktestStudio()">
+              <i class="bi bi-box-arrow-up-right me-1"></i> Open Historical Replay
+            </button>
+          </div>
+          <!-- Summary Cards -->
+          <div class="row g-2 mb-3">
+            <div class="col-md-2 col-6">
+              <div class="stat-card p-2 rounded bg-dark border border-secondary">
+                <span class="text-muted small d-block">Total Rows</span>
+                <strong class="text-white small font-mono">{{ totalRowsRead }}</strong>
+              </div>
+            </div>
+            <div class="col-md-2 col-6">
+              <div class="stat-card p-2 rounded bg-dark border border-secondary">
+                <span class="text-muted small d-block">Valid Trades</span>
+                <strong class="text-info font-mono">{{ parsedTrades.length }}</strong>
+              </div>
+            </div>
+            <div class="col-md-3 col-6">
+              <div class="stat-card p-2 rounded bg-dark border border-success-subtle">
+                <span class="text-success small d-block">Ready (New)</span>
+                <strong class="text-success font-mono">{{ newCount }}</strong>
+              </div>
+            </div>
+            <div class="col-md-2 col-6">
+              <div class="stat-card p-2 rounded bg-dark border border-warning-subtle">
+                <span class="text-warning small d-block">Duplicates</span>
+                <strong class="text-warning font-mono">{{ duplicateCount }}</strong>
+              </div>
+            </div>
+            <div class="col-md-3 col-12">
+              <div class="stat-card p-2 rounded bg-dark border" [ngClass]="failedCount > 0 ? 'border-danger-subtle' : 'border-secondary'">
+                <span [ngClass]="failedCount > 0 ? 'text-danger' : 'text-muted'" class="small d-block">Invalid / Skipped Rows</span>
+                <strong [ngClass]="failedCount > 0 ? 'text-danger' : 'text-muted'" class="font-mono">{{ failedCount }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Line-Level Validation Errors if present (Never discard silently) -->
+          <div class="alert alert-danger bg-opacity-10 border border-danger p-2 mb-2 d-flex align-items-center justify-content-between" *ngIf="rowErrors.length > 0">
+            <span class="small text-danger">
+              <i class="bi bi-exclamation-triangle-fill text-danger me-1"></i>
+              <strong>{{ rowErrors.length }}</strong> rows could not be parsed as valid trades. Check row details below.
+            </span>
+            <button class="btn btn-link btn-sm text-danger p-0 small fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseRowErrors">
+              <i class="bi bi-chevron-down me-1"></i> View Line Errors
+            </button>
+          </div>
+          <div class="collapse mb-2" id="collapseRowErrors" *ngIf="rowErrors.length > 0">
+            <div class="table-responsive bg-dark p-2 rounded border border-danger-subtle" style="max-height: 160px; overflow-y: auto;">
+              <table class="table table-sm table-dark font-mono small mb-0">
+                <thead>
+                  <tr class="text-secondary">
+                    <th style="width: 80px;">Line #</th>
+                    <th>Reason / Validation Error</th>
+                    <th>Raw Line Snippet</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let err of rowErrors">
+                    <td class="text-danger fw-bold">Line {{ err.rowNumber }}</td>
+                    <td class="text-warning small">{{ err.errorMessage }}</td>
+                    <td class="text-muted small text-truncate" style="max-width: 350px;">{{ err.rawLine }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Account Adjustments Notice if present -->
+          <div class="alert alert-dark border border-secondary p-2 mb-2 d-flex align-items-center justify-content-between" *ngIf="adjustments.length > 0">
+            <span class="small text-secondary">
+              <i class="bi bi-info-circle text-info me-1"></i>
+              Detected <strong>{{ adjustments.length }}</strong> account balance operations (deposits/withdrawals) separated from trade journal metrics.
+            </span>
+            <button class="btn btn-link btn-sm text-info p-0 small" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAdj">View</button>
+          </div>
+          <div class="collapse mb-2" id="collapseAdj" *ngIf="adjustments.length > 0">
+            <div class="table-responsive bg-dark p-2 rounded border border-secondary" style="max-height: 120px; overflow-y: auto;">
+              <table class="table table-sm table-dark font-mono small mb-0">
+                <thead><tr><th>Time</th><th>Type</th><th>Amount</th><th>Comment</th></tr></thead>
+                <tbody>
+                  <tr *ngFor="let a of adjustments">
+                    <td>{{ a.time | date:'yyyy-MM-dd HH:mm' }}</td>
+                    <td><span class="badge bg-secondary">{{ a.type | uppercase }}</span></td>
+                    <td class="text-white">${{ a.amount }}</td>
+                    <td class="text-muted">{{ a.comment }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Preview Table -->
+          <div class="table-responsive border border-secondary rounded" style="max-height: 320px; overflow-y: auto;">
+            <table class="table table-sm table-dark table-hover font-mono small mb-0 align-middle">
+              <thead class="table-header-sticky">
+                <tr>
+                  <th style="width: 40px;">
+                    <input type="checkbox" class="form-check-input" (change)="toggleSelectAll($event)" [checked]="selectedCount === newCount && newCount > 0">
+                  </th>
+                  <th>Status</th>
+                  <th>Symbol</th>
+                  <th>Type</th>
+                  <th>Lots</th>
+                  <th>Open Price</th>
+                  <th>Close Price</th>
+                  <th>Open Time</th>
+                  <th>Close Time</th>
+                  <th>Commission</th>
+                  <th>Swap</th>
+                  <th>Net Profit</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let t of parsedTrades" [class.table-secondary]="t.isDuplicate">
+                  <td>
+                    <input type="checkbox" class="form-check-input" [(ngModel)]="t.selectedForImport" (ngModelChange)="updateSelectedCount()" [disabled]="!!t.isDuplicate">
+                  </td>
+                  <td>
+                    <span class="badge" [ngClass]="t.isDuplicate ? 'bg-secondary text-warning' : 'bg-success'">
+                      {{ t.isDuplicate ? 'DUPLICATE' : 'NEW' }}
+                    </span>
+                  </td>
+                  <td class="fw-bold text-white">{{ t.symbol }}</td>
+                  <td>
+                    <span [ngClass]="t.tradeType === 1 ? 'text-success' : 'text-danger'">
+                      {{ t.tradeType === 1 ? 'BUY' : 'SELL' }}
+                    </span>
+                  </td>
+                  <td>{{ t.volume }}</td>
+                  <td>{{ t.openPrice }}</td>
+                  <td>{{ t.closePrice ? t.closePrice : (t.isOpen ? 'OPEN' : '--') }}</td>
+                  <td class="text-muted small">{{ t.openTime | date:'yyyy-MM-dd HH:mm' }}</td>
+                  <td class="text-muted small">{{ t.closeTime ? (t.closeTime | date:'yyyy-MM-dd HH:mm') : (t.isOpen ? 'ACTIVE' : '--') }}</td>
+                  <td class="text-muted">${{ t.commission }}</td>
+                  <td class="text-muted">${{ t.swap }}</td>
+                  <td [ngClass]="t.netProfit >= 0 ? 'text-success fw-bold' : 'text-danger fw-bold'">
+                    <span *ngIf="!t.isOpen">${{ t.netProfit }}</span>
+                    <span *ngIf="t.isOpen" class="badge bg-info text-dark">FLOATING</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer border-secondary justify-content-between">
+        <div>
+          <button *ngIf="fileParsed" type="button" class="btn btn-outline-secondary btn-sm" (click)="resetState()">
+            <i class="bi bi-arrow-repeat me-1"></i> Choose Another File
+          </button>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="closeModal()">Cancel</button>
+          <button 
+            *ngIf="fileParsed && selectedFile" 
+            type="button" 
+            class="btn btn-outline-info btn-sm font-mono" 
+            [disabled]="isLoading"
+            (click)="uploadDirectlyToServer()"
+            title="Send directly to server multipart endpoint (bypasses browser memory)">
+            <i class="bi bi-cloud-upload me-1"></i> Server-Side Direct Ingest
+          </button>
+          <button 
+            *ngIf="fileParsed" 
+            type="button" 
+            class="btn btn-success btn-sm font-mono fw-bold" 
+            [disabled]="selectedCount === 0 || isLoading"
+            (click)="commitImport()">
+            <i class="bi bi-check2-circle me-1"></i> Confirm & Import ({{ selectedCount }} Trades)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

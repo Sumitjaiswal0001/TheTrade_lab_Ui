@@ -1,0 +1,317 @@
+<app-progress *ngIf="dataLoading"></app-progress>
+
+<main id="main" class="main">
+  <!-- Breadcrumb & Header -->
+  <div class="reports-header mb-4">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+      <div>
+        <div class="category-tag font-mono">
+          TRADE INTEL - JOURNAL
+          <span class="ms-2 badge bg-secondary font-mono">{{ activeCurrencyCode }} ({{ currencySymbol }})</span>
+        </div>
+        <h1 class="page-title fw-bold mb-1">Reports</h1>
+        <div class="subtitle text-muted">Where your edge lives and where it leaks</div>
+      </div>
+
+      <!-- Top Right Controls -->
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <!-- Journal Sub-navigation Switcher -->
+        <div class="ftm-view-switcher">
+          <a class="ftm-view-pill text-decoration-none" routerLink="/admin/trade-journal" [queryParams]="{view: 'overview'}">
+            <i class="bi bi-calendar3 me-1"></i> Overview
+          </a>
+          <a class="ftm-view-pill text-decoration-none" routerLink="/admin/trade-journal" [queryParams]="{view: 'log'}">
+            <i class="bi bi-list-ul me-1"></i> Trade Log
+          </a>
+          <a class="ftm-view-pill text-decoration-none" routerLink="/admin/reflections">
+            <i class="bi bi-chat-square-quote me-1"></i> Trade Notes
+          </a>
+          <button type="button" class="ftm-view-pill active">
+            <i class="bi bi-bar-chart-steps me-1"></i> Reports
+          </button>
+        </div>
+
+        <!-- Account Selector Pill -->
+        <select class="form-select form-select-sm ftm-pill-select font-mono"
+                [(ngModel)]="selectedAccountId"
+                (ngModelChange)="onAccountChange()">
+          <option [ngValue]="0">All accounts</option>
+          <option *ngFor="let acc of tradingAccounts" [ngValue]="acc.TradingAccountId">
+            {{ acc.AccountName }} (#{{ acc.AccountNumber }} • {{ acc.Currency || 'USD' }})
+          </option>
+        </select>
+
+        <!-- Display Currency Switcher (shown only when All accounts has mixed USD + INR) -->
+        <select *ngIf="selectedAccountId === 0 && hasMixedCurrencies"
+                class="form-select form-select-sm ftm-pill-select font-mono"
+                [(ngModel)]="consolidatedCurrency"
+                (ngModelChange)="onConsolidatedCurrencyChange()"
+                title="Convert mixed USD/INR accounts to unified currency (1 USD = ₹85)">
+          <option value="INR">Display: INR (₹)</option>
+          <option value="USD">Display: USD ($)</option>
+        </select>
+
+        <!-- Timeframe Selector Pill -->
+        <select class="form-select form-select-sm ftm-pill-select font-mono"
+                [(ngModel)]="selectedTimeframe"
+                (ngModelChange)="onTimeframeChange()">
+          <option value="ALL">All time</option>
+          <option value="THIS_MONTH">This month</option>
+          <option value="LAST_MONTH">Last month</option>
+          <option value="3M">Past 3 months</option>
+          <option value="YTD">Year to date</option>
+        </select>
+
+        <button type="button" class="btn btn-sm ftm-refresh-btn" (click)="refreshReports()" title="Refresh Data">
+          <i class="bi bi-arrow-clockwise" [class.spin]="dataLoading"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Grid: Left Tabs & Right Content -->
+  <div class="row g-4">
+    <!-- Left Sub-navigation Tabs -->
+    <div class="col-12 col-md-3 col-lg-2">
+      <div class="ftm-nav-pill-group">
+        <button type="button" class="ftm-nav-pill" [class.active]="activeTab === 'overview'" (click)="selectTab('overview')">
+          <span>Overview</span>
+        </button>
+        <button type="button" class="ftm-nav-pill" [class.active]="activeTab === 'day_of_week'" (click)="selectTab('day_of_week')">
+          <span>Day of week</span>
+        </button>
+        <button type="button" class="ftm-nav-pill" [class.active]="activeTab === 'time_of_day'" (click)="selectTab('time_of_day')">
+          <span>Time of day</span>
+        </button>
+        <button type="button" class="ftm-nav-pill" [class.active]="activeTab === 'month'" (click)="selectTab('month')">
+          <span>Month</span>
+        </button>
+        <button type="button" class="ftm-nav-pill" [class.active]="activeTab === 'symbol'" (click)="selectTab('symbol')">
+          <span>Symbol</span>
+        </button>
+        <button type="button" class="ftm-nav-pill" [class.active]="activeTab === 'side'" (click)="selectTab('side')">
+          <span>Side</span>
+        </button>
+        <button type="button" class="ftm-nav-pill" [class.active]="activeTab === 'duration'" (click)="selectTab('duration')">
+          <span>Duration</span>
+        </button>
+        <button type="button" class="ftm-nav-pill" [class.active]="activeTab === 'lot_size'" (click)="selectTab('lot_size')">
+          <span>Lot size</span>
+        </button>
+        <button type="button" class="ftm-nav-pill" [class.active]="activeTab === 'tags'" (click)="selectTab('tags')">
+          <span>Tags</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Content Area -->
+    <div class="col-12 col-md-9 col-lg-10">
+
+      <!-- VIEW 1: OVERVIEW TAB -->
+      <div *ngIf="activeTab === 'overview'">
+        <!-- Top 3 Monthly Cards Row -->
+        <div class="row g-3 mb-4">
+          <!-- Best Month -->
+          <div class="col-12 col-md-4">
+            <div class="ftm-kpi-card">
+              <div class="kpi-label font-mono">BEST MONTH</div>
+              <div class="kpi-value font-mono" [ngClass]="bestMonth.pnl >= 0 ? 'text-positive' : 'text-negative'">
+                {{ formatMoney(bestMonth.pnl) }}
+              </div>
+              <div class="kpi-subtext text-muted">{{ bestMonth.name }}</div>
+            </div>
+          </div>
+
+          <!-- Lowest Month -->
+          <div class="col-12 col-md-4">
+            <div class="ftm-kpi-card">
+              <div class="kpi-label font-mono">LOWEST MONTH</div>
+              <div class="kpi-value font-mono" [ngClass]="lowestMonth.pnl >= 0 ? 'text-positive' : 'text-negative'">
+                {{ formatMoney(lowestMonth.pnl) }}
+              </div>
+              <div class="kpi-subtext text-muted">{{ lowestMonth.name }}</div>
+            </div>
+          </div>
+
+          <!-- Average Per Month -->
+          <div class="col-12 col-md-4">
+            <div class="ftm-kpi-card">
+              <div class="kpi-label font-mono">AVERAGE PER MONTH</div>
+              <div class="kpi-value font-mono" [ngClass]="averagePerMonth.pnl >= 0 ? 'text-positive' : 'text-negative'">
+                {{ formatMoney(averagePerMonth.pnl) }}
+              </div>
+              <div class="kpi-subtext text-muted">{{ averagePerMonth.count }} month{{ averagePerMonth.count === 1 ? '' : 's' }} traded</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Side-by-Side Detail Cards -->
+        <div class="row g-3">
+          <!-- Trade Statistics Card -->
+          <div class="col-12 col-lg-6">
+            <div class="ftm-table-card">
+              <div class="card-section-title font-mono mb-3">TRADE STATISTICS</div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Total P&amp;L</span>
+                <span class="stat-val font-mono" [ngClass]="tradeStats.totalPnL >= 0 ? 'text-positive' : 'text-negative'">
+                  {{ formatMoney(tradeStats.totalPnL) }}
+                </span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Total trades</span>
+                <span class="stat-val font-mono">{{ tradeStats.totalTrades }}</span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Win rate</span>
+                <span class="stat-val font-mono">
+                  {{ tradeStats.winRate | number:'1.2-2' }}%
+                  <span class="text-muted small ps-1">({{ tradeStats.wins }}W / {{ tradeStats.losses }}L / {{ tradeStats.be }}BE)</span>
+                </span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Average winning trade</span>
+                <span class="stat-val font-mono text-positive">{{ formatMoney(tradeStats.avgWin) }}</span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Average losing trade</span>
+                <span class="stat-val font-mono text-negative">{{ formatMoney(tradeStats.avgLoss, false) }}</span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Average trade P&amp;L</span>
+                <span class="stat-val font-mono" [ngClass]="tradeStats.avgTradePnL >= 0 ? 'text-positive' : 'text-negative'">
+                  {{ formatMoney(tradeStats.avgTradePnL) }}
+                </span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Largest profit</span>
+                <span class="stat-val font-mono text-positive">{{ formatMoney(tradeStats.largestProfit) }}</span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Largest loss</span>
+                <span class="stat-val font-mono text-negative">{{ formatMoney(tradeStats.largestLoss, false) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Day Statistics Card -->
+          <div class="col-12 col-lg-6">
+            <div class="ftm-table-card">
+              <div class="card-section-title font-mono mb-3">DAY STATISTICS</div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Trading days</span>
+                <span class="stat-val font-mono">{{ dayStats.tradingDays }}</span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Winning days</span>
+                <span class="stat-val font-mono text-positive">{{ dayStats.winningDays }}</span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Losing days</span>
+                <span class="stat-val font-mono text-negative">{{ dayStats.losingDays }}</span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Breakeven days</span>
+                <span class="stat-val font-mono text-muted">{{ dayStats.beDays }}</span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Average daily P&amp;L</span>
+                <span class="stat-val font-mono" [ngClass]="dayStats.avgDailyPnL >= 0 ? 'text-positive' : 'text-negative'">
+                  {{ formatMoney(dayStats.avgDailyPnL) }}
+                </span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Largest profitable day</span>
+                <span class="stat-val font-mono text-positive">{{ formatMoney(dayStats.largestProfitableDay) }}</span>
+              </div>
+
+              <div class="ftm-stat-row">
+                <span class="stat-name">Largest losing day</span>
+                <span class="stat-val font-mono text-negative">{{ formatMoney(dayStats.largestLosingDay, false) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: BREAKDOWN TABLE VIEW (Day of week, Time of day, Month, Symbol, Side, Duration, Lot size, Tags) -->
+      <div *ngIf="activeTab !== 'overview'" class="ftm-table-card">
+        <div class="table-responsive">
+          <table class="table ftm-report-table align-middle m-0">
+            <thead>
+              <tr>
+                <th style="width: 20%;">{{ breakdownColumnLabel }}</th>
+                <th style="width: 30%; text-align: center;">| &nbsp; P&amp;L &nbsp; |</th>
+                <th style="width: 10%; text-align: right;">TRADES</th>
+                <th style="width: 15%; text-align: right;">WIN RATE</th>
+                <th style="width: 10%; text-align: right;">PF</th>
+                <th style="width: 15%; text-align: right;">NET P&amp;L</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of breakdownRows">
+                <!-- Label Column -->
+                <td class="stat-row-label fw-medium">{{ row.label }}</td>
+
+                <!-- Centered Dual Distribution Bar (Red Left for Loss, Green Right for Profit) -->
+                <td>
+                  <div class="ftm-dual-bar-container">
+                    <!-- Left: Loss Bar extending leftward -->
+                    <div class="ftm-bar-half loss-half">
+                      <div class="ftm-loss-bar" [style.width.%]="row.lossBarPct"></div>
+                    </div>
+                    <!-- Center Divider Line -->
+                    <div class="ftm-bar-center-line"></div>
+                    <!-- Right: Profit Bar extending rightward -->
+                    <div class="ftm-bar-half profit-half">
+                      <div class="ftm-profit-bar" [style.width.%]="row.profitBarPct"></div>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Trades Count -->
+                <td class="font-mono text-end stat-val-cell">{{ row.trades }}</td>
+
+                <!-- Win Rate + Detail -->
+                <td class="font-mono text-end stat-val-cell">
+                  <span>{{ row.winRate | number:'1.0-2' }}%</span>
+                  <span class="text-muted small ps-1" style="font-size: 0.72rem;">{{ row.wins }}W/{{ row.losses }}L</span>
+                </td>
+
+                <!-- Profit Factor -->
+                <td class="font-mono text-end stat-val-cell">
+                  {{ row.profitFactor !== '-' ? (row.profitFactor | number:'1.2-2') : '-' }}
+                </td>
+
+                <!-- Net PnL -->
+                <td class="font-mono text-end fw-bold" [ngClass]="row.netPnL >= 0 ? 'text-positive' : 'text-negative'">
+                  {{ formatMoney(row.netPnL) }}
+                </td>
+              </tr>
+
+              <tr *ngIf="breakdownRows.length === 0">
+                <td colspan="6" class="text-center text-muted py-4 font-mono">
+                  No trade data available for this timeframe or filter.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>

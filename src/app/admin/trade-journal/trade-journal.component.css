@@ -1,0 +1,541 @@
+.table th {
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+
+/* Gemini AI Coaching Badges & HUD Elements */
+.badge-mistake-red {
+  background: rgba(239, 68, 68, 0.15) !important;
+  color: #f87171 !important;
+  border: 1px solid rgba(239, 68, 68, 0.35) !important;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.badge-mistake-amber {
+  background: rgba(245, 158, 11, 0.15) !important;
+  color: #fbbf24 !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.badge-mistake-green {
+  background: rgba(0, 214, 163, 0.15) !important;
+  color: #00d6a3 !important;
+  border: 1px solid rgba(0, 214, 163, 0.35) !important;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.badge-mistake-default {
+  background: rgba(148, 163, 184, 0.15) !important;
+  color: #94a3b8 !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+  font-weight: 500;
+}
+
+.adherence-gauge-circle {
+  transition: stroke-dashoffset 0.8s ease-in-out;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   FTM Trader Area Journal Overview & Calendar Styles
+   ========================================================================== */
+
+.ftm-category-tag {
+  color: #818CF8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ftm-page-title {
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.ftm-pill-select {
+  background-color: var(--mq-surface-highlight, #161922);
+  color: var(--mq-text-primary, #F3F4F6);
+  border: 1px solid var(--mq-border-default, #1F2430);
+  border-radius: 9999px;
+  padding: 6px 28px 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:focus,
+  &:hover {
+    border-color: rgba(0, 229, 255, 0.4);
+    outline: none;
+  }
+}
+
+.ftm-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--mq-surface-highlight, #161922);
+  border: 1px solid var(--mq-border-default, #1F2430);
+  border-radius: 9999px;
+  padding: 3px 8px;
+}
+
+.ftm-month-nav-btn {
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    color: #00E5FF;
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.ftm-month-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  padding: 0 8px;
+  letter-spacing: 0.04em;
+}
+
+/* FTM Overview Metrics 2x4 Container */
+.ftm-metrics-container {
+  background: var(--mq-surface-elevated, #0D0D0D);
+  border: 1px solid var(--mq-border-default, #1F2430);
+  border-radius: 14px;
+  padding: 24px 28px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.ftm-metric-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.ftm-metric-row.border-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+}
+
+.ftm-metric-col {
+  padding-right: 16px;
+  position: relative;
+
+  &:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 10%;
+    height: 80%;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+.ftm-metric-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--mq-text-secondary, #9CA3AF);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.ftm-metric-value {
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.ftm-metric-subtext {
+  font-size: 0.8rem;
+  color: var(--mq-text-secondary, #9CA3AF);
+}
+
+.ftm-sparkline-box {
+  width: 100%;
+  max-width: 180px;
+  height: 40px;
+}
+
+/* FTM Calendar Grid */
+.ftm-calendar-wrapper {
+  background: var(--mq-surface-elevated, #0D0D0D);
+  border: 1px solid var(--mq-border-default, #1F2430);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ftm-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 8px;
+  min-width: 680px;
+}
+
+@media (max-width: 1199.98px) {
+  .ftm-metric-row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+
+  .ftm-metric-col:nth-child(2)::after {
+    display: none;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .ftm-metrics-container {
+    padding: 14px 16px;
+  }
+
+  .ftm-metric-row {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .ftm-metric-col::after {
+    display: none !important;
+  }
+
+  .ftm-metric-col {
+    padding-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding-bottom: 8px;
+  }
+
+  .ftm-metric-value {
+    font-size: 1.35rem;
+  }
+
+  .ftm-calendar-wrapper {
+    padding: 12px;
+  }
+}
+
+.ftm-cal-day-cell {
+  background: var(--mq-surface-overlay, #12141A);
+  border: 1px solid var(--mq-border-default, #1F2430);
+  border-radius: 10px;
+  min-height: 90px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.16s ease;
+  position: relative;
+
+  &.not-month {
+    opacity: 0.28;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  &.has-activity {
+    cursor: pointer;
+
+    &:hover {
+      transform: translateY(-2px);
+      border-color: #6366F1;
+    }
+  }
+
+  &.day-profit {
+    background: rgba(0, 214, 163, 0.16);
+    border-color: rgba(0, 214, 163, 0.42);
+    color: #F3F4F6;
+
+    .ftm-day-number {
+      color: #F8FAFC !important;
+    }
+
+    .ftm-day-sub {
+      color: #CBD5E1 !important;
+    }
+
+    .ftm-day-pnl {
+      color: #00D6A3 !important;
+    }
+  }
+
+  &.day-loss {
+    background: rgba(255, 93, 115, 0.17);
+    border-color: rgba(255, 93, 115, 0.44);
+    color: #F3F4F6;
+
+    .ftm-day-number {
+      color: #F8FAFC !important;
+    }
+
+    .ftm-day-sub {
+      color: #CBD5E1 !important;
+    }
+
+    .ftm-day-pnl {
+      color: #FF5D73 !important;
+    }
+  }
+
+  &.today {
+    outline: 2px solid #6366F1;
+    outline-offset: -2px;
+  }
+}
+
+.ftm-day-number {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #CBD5E1;
+
+  &.active-num {
+    color: #F8FAFC;
+  }
+}
+
+.ftm-day-trade-count {
+  font-size: 0.65rem;
+  background: rgba(0, 0, 0, 0.25);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.ftm-day-pnl {
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+  margin: 4px 0;
+}
+
+.ftm-day-sub {
+  font-size: 0.68rem;
+  color: #94A3B8;
+  text-align: center;
+}
+
+/* Week Summary Column */
+.ftm-cal-week-cell {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  min-height: 90px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+
+  .week-label {
+    font-size: 0.68rem;
+    color: #64748B;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .week-pnl {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin: 4px 0;
+  }
+
+  .week-trades {
+    font-size: 0.7rem;
+    color: #94A3B8;
+  }
+}
+
+/* View Switcher Pills (TradeZella Style) */
+.ftm-view-switcher {
+  display: inline-flex;
+  background: #12141A;
+  border: 1px solid #1F2430;
+  border-radius: 9999px;
+  padding: 3px;
+}
+
+.ftm-view-pill {
+  background: transparent;
+  border: none;
+  color: #9CA3AF;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 16px;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+
+  &:hover {
+    color: #F3F4F6;
+  }
+
+  &.active {
+    background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
+    color: #FFFFFF;
+  }
+}
+
+/* ==========================================================================
+   DAY THEME (LIGHT MODE) OVERRIDES
+   ========================================================================== */
+:host-context(body.theme-light) .ftm-metrics-container {
+  background: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+:host-context(body.theme-light) .ftm-metric-row.border-row {
+  border-color: #F1F5F9 !important;
+}
+
+:host-context(body.theme-light) .ftm-metric-col:not(:last-child)::after {
+  background: #E2E8F0 !important;
+}
+
+:host-context(body.theme-light) .ftm-metric-label {
+  color: #64748B !important;
+}
+
+:host-context(body.theme-light) .ftm-metric-value.text-white {
+  color: #0F172A !important;
+}
+
+:host-context(body.theme-light) .ftm-metric-subtext.text-muted {
+  color: #64748B !important;
+}
+
+:host-context(body.theme-light) .ftm-calendar-wrapper {
+  background: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+:host-context(body.theme-light) .ftm-cal-header-cell {
+  color: #64748B !important;
+  border-color: #E2E8F0 !important;
+}
+
+:host-context(body.theme-light) .ftm-cal-day-cell {
+  background: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+  color: #0F172A;
+}
+
+:host-context(body.theme-light) .ftm-cal-day-cell.day-profit {
+  background: #087A50 !important;
+  border-color: #12A875 !important;
+  color: #FFFFFF !important;
+}
+
+:host-context(body.theme-light) .ftm-cal-day-cell.day-loss {
+  background: #991F32 !important;
+  border-color: #D7475B !important;
+  color: #FFFFFF !important;
+}
+
+:host-context(body.theme-light) .ftm-cal-day-cell.day-profit .ftm-day-number,
+:host-context(body.theme-light) .ftm-cal-day-cell.day-profit .ftm-day-pnl,
+:host-context(body.theme-light) .ftm-cal-day-cell.day-profit .ftm-day-sub,
+:host-context(body.theme-light) .ftm-cal-day-cell.day-loss .ftm-day-number,
+:host-context(body.theme-light) .ftm-cal-day-cell.day-loss .ftm-day-pnl,
+:host-context(body.theme-light) .ftm-cal-day-cell.day-loss .ftm-day-sub {
+  color: #FFFFFF !important;
+}
+
+:host-context(body.theme-light) .ftm-cal-day-cell:hover {
+  filter: brightness(1.08);
+}
+
+:host-context(body.theme-light) .ftm-cal-day-cell.not-month {
+  background: #FFFFFF !important;
+  opacity: 0.5 !important;
+}
+
+:host-context(body.theme-light) .ftm-day-number {
+  color: #64748B !important;
+}
+
+:host-context(body.theme-light) .ftm-day-number.active-num {
+  color: #0F172A !important;
+}
+
+:host-context(body.theme-light) .ftm-cal-day-num {
+  color: #64748B !important;
+}
+
+:host-context(body.theme-light) .ftm-week-col {
+  background: #F1F5F9 !important;
+  border-color: #E2E8F0 !important;
+}
+
+:host-context(body.theme-light) .ftm-week-label {
+  color: #64748B !important;
+}
+
+:host-context(body.theme-light) .ftm-week-trades {
+  color: #64748B !important;
+}
+
+:host-context(body.theme-light) .ftm-pill-select {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+}
+
+:host-context(body.theme-light) .ftm-month-nav {
+  background-color: #F1F5F9 !important;
+  border-color: #E2E8F0 !important;
+}
+
+:host-context(body.theme-light) .ftm-month-label {
+  color: #0F172A !important;
+}
+
+:host-context(body.theme-light) .ftm-view-switcher {
+  background: #F1F5F9 !important;
+  border-color: #E2E8F0 !important;
+}
+
+:host-context(body.theme-light) .ftm-view-pill {
+  color: #64748B !important;
+}
+
+:host-context(body.theme-light) .ftm-view-pill.active {
+  background: #FFFFFF !important;
+  color: #008766 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+}

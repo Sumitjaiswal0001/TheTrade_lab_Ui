@@ -1,0 +1,154 @@
+.properties-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--mq-surface-elevated, #151C2C);
+  border: 1px solid var(--mq-border-default, #273449);
+  border-radius: 8px;
+  padding: 6px 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  white-space: nowrap;
+}
+
+.properties-title .tool-name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--mq-text-primary, #F3F4F6);
+}
+
+.prop-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--mq-border-default, #273449);
+}
+
+.color-swatches {
+  display: flex;
+  gap: 5px;
+}
+
+.color-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.color-btn:hover {
+  transform: scale(1.15);
+}
+
+.color-btn.selected {
+  border-color: #FFFFFF;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+}
+
+.width-selector, .style-selector {
+  display: flex;
+  gap: 4px;
+}
+
+.width-btn, .style-btn, .action-btn {
+  background: var(--mq-surface-primary, #111827);
+  border: 1px solid var(--mq-border-default, #273449);
+  color: var(--mq-text-secondary, #9CA3AF);
+  font-size: 0.75rem;
+  padding: 3px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.width-btn.active, .style-btn.active, .action-btn.active {
+  background: rgba(59, 130, 246, 0.2);
+  color: var(--mq-interactive-blue, #3B82F6);
+  border-color: var(--mq-interactive-blue, #3B82F6);
+}
+
+.flip-btn {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.4);
+  color: #93C5FD;
+  font-weight: 600;
+}
+
+.flip-btn:hover {
+  background: rgba(59, 130, 246, 0.3);
+  color: #FFFFFF;
+}
+
+.pos-inputs-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pos-input-item {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(17, 24, 39, 0.8);
+  border: 1px solid #273449;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+.pos-input-lbl {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.pos-number-input {
+  background: transparent;
+  border: none;
+  color: #F3F4F6;
+  font-size: 0.72rem;
+  font-family: monospace;
+  width: 65px;
+  outline: none;
+  padding: 1px 2px;
+}
+
+.pos-metrics-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-family: monospace;
+}
+
+.badge-item {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(17, 24, 39, 0.6);
+}
+
+.rr-tag {
+  background: rgba(59, 130, 246, 0.2);
+  color: #60A5FA;
+  font-weight: 700;
+}
+
+.text-emerald {
+  color: #00D6A3 !important;
+}
+
+.text-coral {
+  color: #FF5D73 !important;
+}
+
+.text-blue {
+  color: #60A5FA !important;
+}

@@ -1,0 +1,893 @@
+<main id="main" class="main">
+  <div class="pagetitle d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h1 class="mb-0 d-flex align-items-center gap-2">
+        <i class="bi bi-cpu-fill text-info"></i>
+        <span>AI Trader Clone Workspace</span>
+      </h1>
+      <span class="text-muted small font-mono">Personal Trading Brain &middot; Independent SMC Market Intelligence &middot; Strictly Read-Only</span>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <span class="badge bg-success-subtle text-success border border-success font-mono py-2 px-2">
+        <i class="bi bi-shield-lock-fill me-1"></i>
+        Read-Only Guard Active (Zero Execution)
+      </span>
+      <select class="form-select form-select-sm font-mono" style="width: 240px;"
+              [(ngModel)]="selectedAccountId" (change)="onAccountScopeChange()">
+        <option [ngValue]="0">All Accounts (Consolidated)</option>
+        <option *ngFor="let acc of tradingAccounts" [ngValue]="acc.TradingAccountId">
+          {{ acc.AccountName }} ({{ acc.Broker }})
+        </option>
+      </select>
+      <button type="button" class="btn btn-outline-info btn-sm font-mono" (click)="refreshCurrentTab()" [disabled]="isLoading">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <ul class="nav nav-pills mb-3 gap-1 font-mono small flex-wrap">
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'live'" (click)="setTab('live')">
+        <i class="bi bi-broadcast me-1 text-info"></i>Live AI Hub
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'brain'" (click)="setTab('brain')">
+        <i class="bi bi-diagram-3 me-1"></i>1. Trading Brain
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'scanner'" (click)="setTab('scanner')">
+        <i class="bi bi-radar me-1"></i>2. Market Scanner
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'validator'" (click)="setTab('validator')">
+        <i class="bi bi-patch-check me-1"></i>3. Setup Validator &amp; Risk
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'guardian'" (click)="setTab('guardian')">
+        <i class="bi bi-shield-exclamation me-1"></i>4. Strategy Guardian
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'setups'" (click)="setTab('setups')">
+        <i class="bi bi-lightbulb me-1"></i>5. Setup Intel &amp; Discovery
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'learning'" (click)="setTab('learning')">
+        <i class="bi bi-mortarboard me-1"></i>6. Learning &amp; Memory
+      </button>
+    </li>
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="activeTab === 'comparison'" (click)="setTab('comparison')">
+        <i class="bi bi-columns-gap me-1"></i>7. Decision Comparison
+      </button>
+    </li>
+  </ul>
+
+  <div *ngIf="isLoading" class="alert alert-info font-mono small py-2">
+    <span class="spinner-border spinner-border-sm me-2"></span>Analyzing deterministic metrics &amp; intelligence modules...
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert-danger font-mono small py-2 d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-exclamation-octagon me-2"></i>{{ errorMessage }}</span>
+    <button type="button" class="btn btn-outline-light btn-xs py-0 px-2" (click)="refreshCurrentTab()">Retry</button>
+  </div>
+
+  <!-- TAB 0: PHASE 10 LIVE AI INTELLIGENCE HUB -->
+  <section *ngIf="activeTab === 'live'" class="row g-3 font-mono">
+    <!-- Controls & Data Freshness Header -->
+    <div class="col-12">
+      <div class="card p-3">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-2">
+          <div class="d-flex flex-wrap align-items-end gap-2">
+            <div>
+              <label class="form-label small mb-1">Active Instrument</label>
+              <input type="text" class="form-control form-control-sm" style="width: 130px;" [(ngModel)]="liveSymbol">
+            </div>
+            <div>
+              <label class="form-label small mb-1">Timeframe</label>
+              <select class="form-select form-select-sm" style="width: 100px;" [(ngModel)]="liveTimeframe">
+                <option value="M1">M1</option>
+                <option value="M5">M5</option>
+                <option value="M15">M15</option>
+                <option value="M30">M30</option>
+                <option value="H1">H1</option>
+                <option value="H4">H4</option>
+                <option value="D1">D1</option>
+              </select>
+            </div>
+            <div class="form-check form-switch mb-1">
+              <input class="form-check-input" type="checkbox" id="requireFreshSwitch" [(ngModel)]="requireFreshFeed">
+              <label class="form-check-label small" for="requireFreshSwitch">Require Fresh Feed</label>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-sm" [ngClass]="autoLivePoll ? 'btn-success' : 'btn-outline-secondary'" (click)="toggleAutoLivePoll()">
+              <i class="bi bi-arrow-repeat me-1"></i>{{ autoLivePoll ? 'Auto-Sync ON (30s)' : 'Auto-Sync OFF' }}
+            </button>
+            <button type="button" class="btn btn-info btn-sm text-dark fw-bold" (click)="loadLiveIntelligence()" [disabled]="isLoading">
+              <i class="bi bi-broadcast me-1"></i>Run Unified Live Analysis
+            </button>
+          </div>
+        </div>
+
+        <!-- Market Data Freshness Strip -->
+        <div *ngIf="liveSnapshot?.CurrentUnifiedAnalysis" class="mt-3 p-2 rounded border d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+          <div>
+            <strong>Source:</strong> {{ liveSnapshot.CurrentUnifiedAnalysis.DataSource }}
+            &middot; <strong>Freshness:</strong>
+            <span class="badge ms-1"
+                  [ngClass]="liveSnapshot.CurrentUnifiedAnalysis.IsDataStale ? 'bg-warning text-dark' : 'bg-success'">
+              {{ liveSnapshot.CurrentUnifiedAnalysis.DataFreshnessGrade }}
+            </span>
+            <span class="text-muted ms-2">Age: {{ (liveSnapshot.CurrentUnifiedAnalysis.LastCandleAgeSeconds / 60) | number:'1.0-0' }}m</span>
+          </div>
+          <div class="text-muted">
+            Snapshot: {{ liveSnapshot.GeneratedAtUtc | date:'mediumTime':'UTC' }} UTC
+            <span *ngIf="liveSnapshot.SafetyStatus?.TokenTelemetry">
+              &middot; Cache Hits: {{ liveSnapshot.SafetyStatus.TokenTelemetry.MarketSnapshotCacheHits }}
+              &middot; Est. Tokens: {{ liveSnapshot.SafetyStatus.TokenTelemetry.EstimatedPromptTokens + liveSnapshot.SafetyStatus.TokenTelemetry.EstimatedCompletionTokens }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Market Scanner -->
+    <div class="col-12 col-xl-6" *ngIf="liveSnapshot?.LiveScanner">
+      <div class="card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0"><i class="bi bi-radar me-1 text-info"></i>Live Market Scanner ({{ liveSnapshot.LiveScanner.InstrumentsScanned }})</h6>
+          <span class="badge bg-dark border text-info">{{ liveTimeframe }}</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle small mb-0">
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Classification</th>
+                <th>Bias (HTF)</th>
+                <th>Feed</th>
+                <th>Entry / Inval</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let op of liveSnapshot.LiveScanner.Opportunities" style="cursor: pointer;" (click)="loadLiveIntelligence(op.Symbol)">
+                <td>
+                  <strong>{{ op.Symbol }}</strong>
+                  <div class="text-muted" style="font-size: 0.7rem;">Score: {{ op.TechnicalConfluenceScore }}/100</div>
+                </td>
+                <td>
+                  <span class="badge"
+                        [ngClass]="op.SetupClassification === 'VALID' ? 'bg-success' : (op.SetupClassification === 'INVALID' ? 'bg-danger' : 'bg-warning text-dark')">
+                    {{ op.SetupClassification || 'WAIT' }}
+                  </span>
+                  <div class="text-muted" style="font-size: 0.7rem;">{{ op.OpportunityDirection }}</div>
+                </td>
+                <td>
+                  {{ op.IndependentMarketBias }}
+                  <div class="text-muted" style="font-size: 0.7rem;">HTF: {{ op.HigherTimeframeBias }}</div>
+                </td>
+                <td>
+                  <span class="badge" [ngClass]="op.IsDataStale ? 'bg-warning text-dark' : 'bg-success-subtle text-success'">
+                    {{ op.DataFreshnessGrade || (op.IsDataStale ? 'STALE' : 'LIVE') }}
+                  </span>
+                  <div class="text-muted" style="font-size: 0.7rem;">{{ op.DataSource }}</div>
+                </td>
+                <td>
+                  <span *ngIf="op.PotentialEntryPrice">{{ op.PotentialEntryPrice | number:'1.2-4' }}</span>
+                  <span *ngIf="!op.PotentialEntryPrice" class="text-muted">—</span>
+                  <div class="text-danger" style="font-size: 0.7rem;" *ngIf="op.InvalidationLevel">Inval: {{ op.InvalidationLevel | number:'1.2-4' }}</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Current Unified Analysis & Personal vs Independent Perspective -->
+    <div class="col-12 col-xl-6" *ngIf="liveSnapshot?.CurrentUnifiedAnalysis as cua">
+      <div class="card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">
+            Unified Decision: {{ cua.Instrument }} ({{ cua.CurrentTimeframe }})
+          </h6>
+          <span class="badge fs-6"
+                [ngClass]="cua.FinalVerdict === 'Valid' ? 'bg-success' : (cua.FinalVerdict === 'Invalid' ? 'bg-danger' : 'bg-warning text-dark')">
+            {{ cua.UnifiedDecision?.FinalDecision || cua.FinalVerdict }} ({{ cua.Confidence }}%)
+          </span>
+        </div>
+
+        <p class="small mb-2" *ngIf="cua.ChronologicalNarrative">
+          <strong>Market Narrative:</strong> {{ cua.ChronologicalNarrative }}
+        </p>
+
+        <div class="row g-2 mb-2 small">
+          <div class="col-md-6">
+            <div class="p-2 rounded border h-100">
+              <div class="fw-bold text-info mb-1">PERSONAL AI (Style Fit)</div>
+              <div>Compatibility: <strong>{{ cua.PersonalCompatibilityScore }}%</strong></div>
+              <div class="text-muted">{{ cua.PersonalStrategyCompatibility }}</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-2 rounded border h-100">
+              <div class="fw-bold text-primary mb-1">INDEPENDENT AI (Market Structure)</div>
+              <div>Bias: <strong>{{ cua.IndependentMarketBias }}</strong> (HTF {{ cua.HigherTimeframe }}: {{ cua.HigherTimeframeBias }})</div>
+              <div class="text-muted">Alignment: <strong>{{ cua.BrainVsMarketAlignment }}</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="small mb-2" *ngIf="cua.UnifiedDecision">
+          <div class="mb-1"><strong>Gate Decision:</strong> {{ cua.UnifiedDecision.GateReason }}</div>
+          <div class="text-success" *ngIf="cua.UnifiedDecision.SupportsSetup?.length">
+            <strong>Supports:</strong> {{ cua.UnifiedDecision.SupportsSetup.slice(0, 3).join(' | ') }}
+          </div>
+          <div class="text-danger" *ngIf="cua.UnifiedDecision.ContradictsSetup?.length">
+            <strong>Contradicts:</strong> {{ cua.UnifiedDecision.ContradictsSetup.join(' | ') }}
+          </div>
+          <div class="text-warning" *ngIf="cua.UnifiedDecision.MissingConfirmations?.length">
+            <strong>Missing:</strong> {{ cua.UnifiedDecision.MissingConfirmations.join(' | ') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Open Trade Intelligence (Read-Only) -->
+    <div class="col-12 col-xl-6" *ngIf="liveSnapshot?.OpenTradeIntelligence as oti">
+      <div class="card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0"><i class="bi bi-shield-check me-1 text-success"></i>Open Trade Intelligence (Read-Only)</h6>
+          <span class="badge"
+                [ngClass]="oti.OverallStatus === 'DANGER' ? 'bg-danger' : (oti.OverallStatus === 'CAUTION' ? 'bg-warning text-dark' : 'bg-success')">
+            {{ oti.OverallStatus }} ({{ oti.OpenTradesMonitored }} Open)
+          </span>
+        </div>
+        <div *ngIf="!oti.OpenTradeAlerts?.length" class="small text-muted">
+          No open broker or journal positions detected right now.
+        </div>
+        <div class="table-responsive" *ngIf="oti.OpenTradeAlerts?.length">
+          <table class="table table-sm small mb-0">
+            <thead>
+              <tr>
+                <th>Symbol / Side</th>
+                <th>Live Price / P&amp;L</th>
+                <th>Current R</th>
+                <th>Status &amp; Warnings</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let oa of oti.OpenTradeAlerts">
+                <td>
+                  <strong>{{ oa.Symbol }}</strong> <span class="badge bg-secondary">{{ oa.Direction }}</span>
+                  <div class="text-muted" style="font-size: 0.7rem;">{{ oa.Source }}</div>
+                </td>
+                <td>
+                  {{ oa.CurrentPrice | number:'1.2-4' }}
+                  <div [ngClass]="oa.UnrealizedPnl >= 0 ? 'text-success' : 'text-danger'">
+                    ${{ oa.UnrealizedPnl | number:'1.2-2' }}
+                  </div>
+                </td>
+                <td>
+                  <strong *ngIf="oa.CurrentRMultiple !== null && oa.CurrentRMultiple !== undefined">{{ oa.CurrentRMultiple }}R</strong>
+                  <span *ngIf="oa.CurrentRMultiple === null || oa.CurrentRMultiple === undefined" class="text-muted">No SL</span>
+                </td>
+                <td>
+                  <span class="badge me-1" [ngClass]="oa.HealthStatus === 'HEALTHY' ? 'bg-success' : 'bg-danger'">{{ oa.HealthStatus }}</span>
+                  <span class="text-warning" *ngIf="oa.Warnings?.length">{{ oa.Warnings.join(' | ') }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Deduplicated Alert History -->
+    <div class="col-12 col-xl-6">
+      <div class="card p-3 h-100">
+        <h6 class="fw-bold mb-2"><i class="bi bi-bell me-1 text-warning"></i>Live Alert History (Deduplicated)</h6>
+        <div *ngIf="!liveSnapshot?.AlertHistory?.length" class="small text-muted">
+          No alerts recorded yet. New structure shifts, setup validations/invalidations, risk warnings, and stale feeds appear here without repetitive spam.
+        </div>
+        <ul class="list-group list-group-flush small" *ngIf="liveAlerts.length">
+          <li class="list-group-item px-0 py-1 d-flex justify-content-between align-items-start gap-2"
+              *ngFor="let al of liveAlerts">
+            <div>
+              <span class="badge me-1"
+                    [ngClass]="al.Severity === 'CRITICAL' ? 'bg-danger' : (al.Severity === 'WARNING' ? 'bg-warning text-dark' : 'bg-info text-dark')">
+                {{ al.AlertType }}
+              </span>
+              <strong>{{ al.Symbol }}</strong>
+              <span *ngIf="al.TriggerPrice > 0"> &#64; {{ al.TriggerPrice | number:'1.2-4' }}</span>
+              <div class="text-muted">{{ al.Message }}</div>
+            </div>
+            <span class="text-muted text-nowrap" style="font-size: 0.7rem;">{{ al.CreatedAtUtc | date:'shortTime':'UTC' }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 1: PERSONAL TRADING BRAIN -->
+  <section *ngIf="activeTab === 'brain' && brainProfile" class="row g-3">
+    <div class="col-12">
+      <div class="card p-3 font-mono">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+          <h5 class="mb-0 fw-bold">Personal Trading Profile ({{ brainProfile.LearningMaturityLevel }})</h5>
+          <span class="badge bg-info text-dark">Learning Progress: {{ brainProfile.LearningProgressPercent }}%</span>
+        </div>
+        <p class="small text-secondary mb-3">{{ brainProfile.SummaryNarrative }}</p>
+
+        <div class="row g-2 text-center">
+          <div class="col-6 col-md-2">
+            <div class="ai-stat-box p-2 rounded border">
+              <div class="text-muted small">Closed Trades</div>
+              <div class="fw-bold fs-5">{{ brainProfile.TotalClosedTradesAnalyzed }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="ai-stat-box p-2 rounded border">
+              <div class="text-muted small">Win Rate</div>
+              <div class="fw-bold fs-5" [ngClass]="brainProfile.OverallWinRate >= 50 ? 'text-success' : 'text-warning'">
+                {{ brainProfile.OverallWinRate | number:'1.1-1' }}%
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="ai-stat-box p-2 rounded border">
+              <div class="text-muted small">Net Realized</div>
+              <div class="fw-bold fs-5" [ngClass]="brainProfile.TotalNetProfit >= 0 ? 'text-success' : 'text-danger'">
+                ${{ brainProfile.TotalNetProfit | number:'1.2-2' }}
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="ai-stat-box p-2 rounded border">
+              <div class="text-muted small">Profit Factor</div>
+              <div class="fw-bold fs-5 text-info">{{ brainProfile.ProfitFactor | number:'1.2-2' }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="ai-stat-box p-2 rounded border">
+              <div class="text-muted small">Best Session</div>
+              <div class="fw-bold">{{ brainProfile.PreferredSession }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-2">
+            <div class="ai-stat-box p-2 rounded border">
+              <div class="text-muted small">Risk Discipline</div>
+              <div class="fw-bold text-primary">{{ brainProfile.RiskBehavior?.RiskDisciplineScore || 0 }}/100</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card p-3 h-100 font-mono">
+        <h6 class="fw-bold text-success mb-2"><i class="bi bi-check-circle me-1"></i>Learned Strengths &amp; Edge</h6>
+        <ul class="small mb-0 ps-3">
+          <li *ngFor="let s of brainProfile.LearnedStrengths" class="mb-1">{{ s }}</li>
+          <li *ngIf="!brainProfile.LearnedStrengths?.length" class="text-muted">Collect more closed trades to identify repeatable strengths.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card p-3 h-100 font-mono">
+        <h6 class="fw-bold text-warning mb-2"><i class="bi bi-exclamation-triangle me-1"></i>Recurring Mistakes &amp; Leaks</h6>
+        <div *ngFor="let m of brainProfile.RecurringMistakes" class="border rounded p-2 mb-2 small">
+          <div class="d-flex justify-content-between">
+            <strong>{{ m.Tag }}</strong>
+            <span class="text-danger">{{ m.Occurrences }}x (${{ m.TotalPnlImpact | number:'1.2-2' }})</span>
+          </div>
+          <div class="text-muted">{{ m.RemediationAdvice }}</div>
+        </div>
+        <div *ngIf="!brainProfile.RecurringMistakes?.length" class="small text-muted">No recurring execution leaks flagged.</div>
+      </div>
+    </div>
+
+    <!-- Phase 9: Personal Trading DNA (Observed Facts vs AI Hypotheses) -->
+    <div class="col-12" *ngIf="brainProfile.TradingDna">
+      <div class="card p-3 font-mono">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0"><i class="bi bi-fingerprint text-info me-1"></i>Personal Trading DNA Profile</h6>
+          <span class="small text-muted" *ngIf="safetyStatus?.TokenTelemetry">
+            AI Calls: {{ safetyStatus.TokenTelemetry.TotalAiCalls || 0 }} &middot; Cache Hits: {{ (safetyStatus.TokenTelemetry.CacheHits || 0) + (safetyStatus.TokenTelemetry.MarketSnapshotCacheHits || 0) }} &middot; Saved Tokens: {{ safetyStatus.TokenTelemetry.EstimatedTokensSavedByCache || 0 }}
+          </span>
+        </div>
+        <div class="row g-3 small">
+          <div class="col-md-6">
+            <div class="p-2 border rounded h-100">
+              <strong class="text-info d-block mb-1">Observed Facts (Verified Data)</strong>
+              <ul class="mb-2 ps-3">
+                <li *ngFor="let f of brainProfile.TradingDna.ObservedFacts">{{ f }}</li>
+              </ul>
+              <strong class="d-block mb-1">Profitable Conditions &amp; Entry Confirmations</strong>
+              <ul class="mb-2 ps-3 text-success">
+                <li *ngFor="let c of brainProfile.TradingDna.MostProfitableConditions">{{ c }}</li>
+                <li *ngFor="let e of brainProfile.TradingDna.MostReliableEntryConfirmations">{{ e }}</li>
+              </ul>
+              <div class="text-secondary" *ngFor="let p of brainProfile.TradingDna.EntryExitPatterns">&bull; {{ p }}</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-2 border rounded h-100">
+              <strong class="text-warning d-block mb-1">AI Hypotheses (Require Ongoing Confirmation)</strong>
+              <ul class="mb-2 ps-3">
+                <li *ngFor="let h of brainProfile.TradingDna.AiHypotheses">{{ h }}</li>
+              </ul>
+              <strong class="d-block mb-1">Losing Conditions &amp; Risk Tendencies</strong>
+              <ul class="mb-2 ps-3 text-danger">
+                <li *ngFor="let l of brainProfile.TradingDna.MostCommonLosingConditions">{{ l }}</li>
+              </ul>
+              <div class="text-secondary" *ngFor="let r of brainProfile.TradingDna.HistoricalRiskRewardTendencies">&bull; {{ r }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: INDEPENDENT MARKET SCANNER -->
+  <section *ngIf="activeTab === 'scanner'" class="card p-3 font-mono">
+    <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+      <div class="flex-grow-1">
+        <label class="form-label small mb-1">Configured Instruments</label>
+        <input type="text" class="form-control form-control-sm" [(ngModel)]="scanSymbolsText" />
+      </div>
+      <div>
+        <label class="form-label small mb-1">Timeframe</label>
+        <select class="form-select form-select-sm" [(ngModel)]="scanTimeframe">
+          <option value="M5">M5</option>
+          <option value="M15">M15</option>
+          <option value="H1">H1</option>
+          <option value="H4">H4</option>
+          <option value="D1">D1</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" (click)="runMarketScan()" [disabled]="isLoading">
+        <i class="bi bi-radar me-1"></i>Scan Markets Independently
+      </button>
+    </div>
+
+    <div class="table-responsive" *ngIf="marketScanResult">
+      <table class="table table-sm table-hover align-middle small mb-0">
+        <thead>
+          <tr>
+            <th>Instrument</th>
+            <th>TF / HTF</th>
+            <th>Independent Bias</th>
+            <th>Regime &amp; Zone</th>
+            <th>Structure Summary</th>
+            <th>Liquidity</th>
+            <th>Confluence</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let op of marketScanResult.Opportunities">
+            <td class="fw-bold">{{ op.Symbol }}</td>
+            <td>{{ op.Timeframe }} / {{ op.HigherTimeframe }}</td>
+            <td>
+              <span class="badge"
+                    [ngClass]="op.IndependentMarketBias === 'BULLISH' ? 'bg-success' : (op.IndependentMarketBias === 'BEARISH' ? 'bg-danger' : 'bg-secondary')">
+                {{ op.IndependentMarketBias }}
+              </span>
+            </td>
+            <td>{{ op.MarketRegime }} &middot; {{ op.DealingRangeZone }}</td>
+            <td>
+              <div>{{ op.MarketStructureSummary }}</div>
+              <div class="text-info mt-1" style="font-size: 0.72rem;" *ngIf="op.ChronologicalNarrative">{{ op.ChronologicalNarrative }}</div>
+            </td>
+            <td>{{ op.LiquidityCondition }}</td>
+            <td><strong>{{ op.TechnicalConfluenceScore }}%</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: SETUP VALIDATOR & RISK ENGINE -->
+  <section *ngIf="activeTab === 'validator'" class="row g-3 font-mono">
+    <div class="col-lg-5">
+      <div class="card p-3">
+        <h6 class="fw-bold mb-3">Evaluate Candidate Setup &amp; Position Risk</h6>
+        <div class="row g-2 small">
+          <div class="col-6">
+            <label class="form-label mb-1">Instrument</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="validatorForm.Symbol" />
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">Timeframe</label>
+            <select class="form-select form-select-sm" [(ngModel)]="validatorForm.Timeframe">
+              <option value="M5">M5</option>
+              <option value="M15">M15</option>
+              <option value="H1">H1</option>
+              <option value="H4">H4</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">Direction</label>
+            <select class="form-select form-select-sm" [(ngModel)]="validatorForm.ProposedDirection">
+              <option value="BUY">BUY</option>
+              <option value="SELL">SELL</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">Personal Strategy</label>
+            <select class="form-select form-select-sm" [(ngModel)]="validatorForm.StrategyId">
+              <option [ngValue]="0">Auto / Default Playbook</option>
+              <option *ngFor="let st of strategies" [ngValue]="st.StrategyId">{{ st.Name }}</option>
+            </select>
+          </div>
+          <div class="col-4">
+            <label class="form-label mb-1">Entry Price</label>
+            <input type="number" step="any" class="form-control form-control-sm" [(ngModel)]="validatorForm.EntryPrice" />
+          </div>
+          <div class="col-4">
+            <label class="form-label mb-1">Stop Loss</label>
+            <input type="number" step="any" class="form-control form-control-sm" [(ngModel)]="validatorForm.StopLoss" />
+          </div>
+          <div class="col-4">
+            <label class="form-label mb-1">Take Profit</label>
+            <input type="number" step="any" class="form-control form-control-sm" [(ngModel)]="validatorForm.TakeProfit" />
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">Account Balance ($)</label>
+            <input type="number" step="any" class="form-control form-control-sm" [(ngModel)]="validatorForm.AccountBalance" />
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">Risk %</label>
+            <input type="number" step="0.1" class="form-control form-control-sm" [(ngModel)]="validatorForm.RiskPercent" />
+          </div>
+          <div class="col-12">
+            <label class="form-label mb-1">Setup Context Notes</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="validatorForm.SetupNotes" placeholder="e.g. Sweep + FVG Retest" />
+          </div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+          <button type="button" class="btn btn-primary btn-sm flex-grow-1" (click)="runSetupValidation()" [disabled]="isLoading">
+            Run Full Setup Validator
+          </button>
+          <button type="button" class="btn btn-outline-info btn-sm" (click)="runQuickRiskCheck()" [disabled]="isLoading">
+            Check Risk Only
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card p-3 mb-3" *ngIf="setupAnalysisResult">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">
+            {{ setupAnalysisResult.Instrument }} ({{ setupAnalysisResult.CurrentTimeframe }}) &mdash; {{ setupAnalysisResult.IdentifiedSetup }}
+          </h6>
+          <span class="badge fs-6"
+                [ngClass]="setupAnalysisResult.FinalVerdict === 'Valid' ? 'bg-success' : (setupAnalysisResult.FinalVerdict === 'Invalid' ? 'bg-danger' : 'bg-warning text-dark')">
+            {{ setupAnalysisResult.FinalVerdict }} ({{ setupAnalysisResult.Confidence }}%)
+          </span>
+        </div>
+        <p class="small mb-2">{{ setupAnalysisResult.Explanation }}</p>
+
+        <div class="row g-2 small mb-2">
+          <div class="col-md-4"><strong>HTF Bias ({{ setupAnalysisResult.HigherTimeframe }}):</strong> {{ setupAnalysisResult.HigherTimeframeBias }}</div>
+          <div class="col-md-4"><strong>Independent Bias:</strong> {{ setupAnalysisResult.IndependentMarketBias }}</div>
+          <div class="col-md-4"><strong>Planned R:R:</strong> {{ setupAnalysisResult.PlannedRiskReward || 'N/A' }}R</div>
+          <div class="col-md-4"><strong>Entry Zone:</strong> {{ setupAnalysisResult.EntryZone || 'N/A' }}</div>
+          <div class="col-md-4"><strong>Stop-Loss Zone:</strong> {{ setupAnalysisResult.StopLossZone || 'N/A' }}</div>
+          <div class="col-md-4"><strong>Targets:</strong> {{ (setupAnalysisResult.TargetZones || []).join(' / ') || 'N/A' }}</div>
+        </div>
+
+        <div class="small text-info mb-1"><strong>Brain vs Market:</strong> {{ setupAnalysisResult.PersonalStrategyCompatibility }}</div>
+        <div class="small text-secondary mb-1"><strong>Structure:</strong> {{ setupAnalysisResult.MarketStructure }}</div>
+        <div class="small text-secondary mb-2"><strong>Liquidity:</strong> {{ setupAnalysisResult.LiquidityConditions }}</div>
+
+        <div *ngIf="setupAnalysisResult.MissingConfirmations?.length" class="alert alert-warning py-1 px-2 small mb-2">
+          <strong>Missing Confirmations:</strong> {{ setupAnalysisResult.MissingConfirmations.join(' | ') }}
+        </div>
+        <div *ngIf="setupAnalysisResult.RiskWarnings?.length" class="alert alert-danger py-1 px-2 small mb-2">
+          <strong>Risk Warnings:</strong> {{ setupAnalysisResult.RiskWarnings.join(' | ') }}
+        </div>
+
+        <!-- Phase 9: Chronological Market Narrative, Unified Decision Gate & Similar Historical Setups -->
+        <div *ngIf="setupAnalysisResult.ChronologicalNarrative" class="p-2 border rounded small mb-2">
+          <strong class="text-info">Market Narrative:</strong> {{ setupAnalysisResult.ChronologicalNarrative }}
+        </div>
+
+        <div *ngIf="setupAnalysisResult.UnifiedDecision" class="p-2 border rounded small mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong>Unified Decision Gate ({{ setupAnalysisResult.UnifiedDecision.FinalDecision }})</strong>
+            <span class="text-muted" style="font-size: 0.7rem;" *ngIf="setupAnalysisResult.UnifiedDecision.DataTimestamps?.AnalysisGeneratedUtc">
+              Analyzed: {{ setupAnalysisResult.UnifiedDecision.DataTimestamps.AnalysisGeneratedUtc }}
+            </span>
+          </div>
+          <div class="text-secondary mb-1">{{ setupAnalysisResult.UnifiedDecision.GateReason }}</div>
+          <div class="row g-2">
+            <div class="col-md-6" *ngIf="setupAnalysisResult.UnifiedDecision.SupportsSetup?.length">
+              <strong class="text-success">Supports:</strong>
+              <ul class="mb-0 ps-3"><li *ngFor="let s of setupAnalysisResult.UnifiedDecision.SupportsSetup">{{ s }}</li></ul>
+            </div>
+            <div class="col-md-6" *ngIf="setupAnalysisResult.UnifiedDecision.ContradictsSetup?.length">
+              <strong class="text-danger">Contradicts:</strong>
+              <ul class="mb-0 ps-3"><li *ngFor="let c of setupAnalysisResult.UnifiedDecision.ContradictsSetup">{{ c }}</li></ul>
+            </div>
+          </div>
+          <div class="mt-1 text-warning" *ngIf="setupAnalysisResult.UnifiedDecision.InvalidationTriggers?.length">
+            <strong>Invalidation Triggers:</strong> {{ setupAnalysisResult.UnifiedDecision.InvalidationTriggers.join(' | ') }}
+          </div>
+        </div>
+
+        <div *ngIf="setupAnalysisResult.SimilarHistoricalSetups" class="p-2 border rounded small">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong>Similar Historical Setups ({{ setupAnalysisResult.SimilarHistoricalSetups.SimilarCasesCount }} cases)</strong>
+            <span class="badge" [ngClass]="setupAnalysisResult.SimilarHistoricalSetups.IsStatisticallySignificant ? 'bg-success' : 'bg-secondary'">
+              {{ setupAnalysisResult.SimilarHistoricalSetups.SampleSufficiencyLabel }}
+            </span>
+          </div>
+          <div>
+            Win Rate: <strong>{{ setupAnalysisResult.SimilarHistoricalSetups.HistoricalWinRate }}%</strong> &middot;
+            Avg Realized R: <strong>{{ setupAnalysisResult.SimilarHistoricalSetups.AverageRealizedR }}R</strong> &middot;
+            Expectancy: <strong>${{ setupAnalysisResult.SimilarHistoricalSetups.Expectancy }}</strong> &middot;
+            Worst Streak: <strong>{{ setupAnalysisResult.SimilarHistoricalSetups.WorstLosingStreak }}</strong>
+          </div>
+          <div class="text-warning mt-1">{{ setupAnalysisResult.SimilarHistoricalSetups.ConfidenceLimitations }}</div>
+        </div>
+      </div>
+
+      <div class="card p-3" *ngIf="riskEvaluationResult">
+        <h6 class="fw-bold mb-2">Decision &amp; Risk Engine Output (Score: {{ riskEvaluationResult.RiskScore }}/100)</h6>
+        <div class="row g-2 small mb-2">
+          <div class="col-4">SL Distance: <strong>{{ riskEvaluationResult.StopLossDistance }}</strong></div>
+          <div class="col-4">Recommended Lots: <strong>{{ riskEvaluationResult.RecommendedLots }}</strong></div>
+          <div class="col-4">Position Risk: <strong>${{ riskEvaluationResult.EstimatedPositionRiskAmount | number:'1.2-2' }}</strong></div>
+          <div class="col-4">Trades Today: <strong>{{ riskEvaluationResult.TradesTodayCount }}</strong></div>
+          <div class="col-4">Overtrading Risk: <strong [ngClass]="riskEvaluationResult.IsOvertradingRisk ? 'text-danger' : 'text-success'">{{ riskEvaluationResult.IsOvertradingRisk ? 'YES' : 'NO' }}</strong></div>
+          <div class="col-4">Revenge Risk: <strong [ngClass]="riskEvaluationResult.IsRevengeTradingRisk ? 'text-danger' : 'text-success'">{{ riskEvaluationResult.IsRevengeTradingRisk ? 'YES' : 'NO' }}</strong></div>
+        </div>
+        <ul class="small mb-0 ps-3 text-info">
+          <li *ngFor="let sug of riskEvaluationResult.Suggestions">{{ sug }}</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: STRATEGY GUARDIAN -->
+  <section *ngIf="activeTab === 'guardian'" class="card p-3 font-mono">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div>
+        <h5 class="mb-0 fw-bold">Read-Only Strategy Guardian &amp; Trade Audit</h5>
+        <span class="small text-muted">Detects structure shifts, strategy invalidations &amp; liquidity exit risks (never executes/modifies orders).</span>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-warning btn-sm" (click)="enableBrowserAlerts()">
+          <i class="bi bi-bell me-1"></i>{{ browserAlertsEnabled ? 'Browser Alerts Active' : 'Enable Browser Alerts' }}
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" (click)="runGuardianMonitor()">
+          <i class="bi bi-arrow-repeat me-1"></i>Scan Open Trades
+        </button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="guardianReport">
+      <div class="mb-3 d-flex align-items-center gap-3 small">
+        <span class="badge fs-6"
+              [ngClass]="guardianReport.OverallStatus === 'DANGER' ? 'bg-danger' : (guardianReport.OverallStatus === 'CAUTION' ? 'bg-warning text-dark' : 'bg-success')">
+          Status: {{ guardianReport.OverallStatus }}
+        </span>
+        <span>Open Trades Monitored: <strong>{{ guardianReport.OpenTradesMonitored }}</strong></span>
+        <span>Invalidation Warnings: <strong>{{ guardianReport.InvalidationAlertsCount }}</strong></span>
+      </div>
+
+      <div *ngFor="let a of guardianReport.OpenTradeAlerts" class="border rounded p-2 mb-2 small">
+        <div class="d-flex justify-content-between align-items-center">
+          <strong>{{ a.Symbol }} ({{ a.Direction }}) &middot; {{ a.Source }}</strong>
+          <span class="badge bg-secondary">{{ a.HealthStatus }} &rarr; {{ a.SuggestedAction }}</span>
+        </div>
+        <div class="text-danger mt-1" *ngFor="let w of a.Warnings">&bull; {{ w }}</div>
+        <div class="text-muted mt-1" *ngFor="let e of a.SupportingEvidence">&bull; {{ e }}</div>
+      </div>
+      <div *ngIf="!guardianReport.OpenTradeAlerts?.length" class="small text-muted mb-3">No open trades currently monitored.</div>
+
+      <h6 class="fw-bold mt-2 mb-2">Recent Completed Trade Audits</h6>
+      <div class="table-responsive" *ngIf="guardianReport.RecentCompletedAudits?.length">
+        <table class="table table-sm small mb-0">
+          <thead><tr><th>Trade #</th><th>Symbol</th><th>Dir</th><th>Net PnL</th><th>Adherence</th><th>Audit Findings</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let c of guardianReport.RecentCompletedAudits">
+              <td>#{{ c.TradeId }}</td>
+              <td>{{ c.Symbol }}</td>
+              <td>{{ c.Direction }}</td>
+              <td [ngClass]="c.NetProfit >= 0 ? 'text-success' : 'text-danger'">${{ c.NetProfit | number:'1.2-2' }}</td>
+              <td><strong>{{ c.AdherenceScore }}/100</strong></td>
+              <td>{{ (c.AuditFindings || []).join(' | ') }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
+  </section>
+
+  <!-- TAB 5: SETUP INTEL & DISCOVERY -->
+  <section *ngIf="activeTab === 'setups'" class="card p-3 font-mono">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn" [ngClass]="setupIntelTab === 'journal' ? 'btn-primary' : 'btn-outline-secondary'" (click)="setupIntelTab = 'journal'">
+          Personal Journal Setups
+        </button>
+        <button type="button" class="btn" [ngClass]="setupIntelTab === 'backtest' ? 'btn-primary' : 'btn-outline-secondary'" (click)="setupIntelTab = 'backtest'">
+          Backtest Simulations (Separate)
+        </button>
+        <button type="button" class="btn" [ngClass]="setupIntelTab === 'discovery' ? 'btn-primary' : 'btn-outline-secondary'" (click)="setupIntelTab = 'discovery'">
+          Strategy Discovery (Read-Only)
+        </button>
+      </div>
+      <span class="small text-muted">{{ setupIntelReport?.SeparationNotice }}</span>
+    </div>
+
+    <div *ngIf="setupIntelTab === 'journal' && setupIntelReport">
+      <div *ngFor="let s of setupIntelReport.PersonalJournalSetups" class="border rounded p-2 mb-2 small">
+        <div class="d-flex justify-content-between">
+          <strong>{{ s.SetupName }} <span class="badge bg-info text-dark ms-1">{{ s.DataSourceLabel }}</span></strong>
+          <span>Freq: {{ s.SetupFrequency }} &middot; WR: {{ s.WinRate }}% &middot; Avg Realized R: {{ s.AverageRealizedRR }}R &middot; Planned: {{ s.AveragePlannedRR }}R &middot; Exp: ${{ s.Expectancy }}</span>
+        </div>
+        <div class="text-muted mt-1">
+          Max DD: {{ s.MaxDrawdownPercent }}% &middot; Max Losing Streak: {{ s.MaxLosingStreak }} &middot; Best Session: {{ s.BestSession }} &middot; Best Regime: {{ s.BestRegime }}
+        </div>
+      </div>
+      <div *ngIf="!setupIntelReport.PersonalJournalSetups?.length" class="small text-muted">No closed journal setups found yet.</div>
+    </div>
+
+    <div *ngIf="setupIntelTab === 'backtest' && setupIntelReport">
+      <div *ngFor="let b of setupIntelReport.BacktestSetups" class="border rounded p-2 mb-2 small">
+        <div class="d-flex justify-content-between">
+          <strong>{{ b.SetupName }} <span class="badge bg-secondary ms-1">{{ b.DataSourceLabel }}</span></strong>
+          <span>Trades: {{ b.SetupFrequency }} &middot; WR: {{ b.WinRate }}% &middot; PF: {{ b.ProfitFactor }} &middot; Net: ${{ b.NetProfit }}</span>
+        </div>
+      </div>
+      <div *ngIf="!setupIntelReport.BacktestSetups?.length" class="small text-muted">No saved BacktestRun records yet.</div>
+    </div>
+
+    <div *ngIf="setupIntelTab === 'discovery' && discoveryReport">
+      <h6 class="fw-bold text-success">Advisory Strategy Improvements (Requires Your Approval — Zero Auto-Edits)</h6>
+      <div *ngFor="let sg of discoveryReport.ImprovementSuggestions" class="border rounded p-2 mb-2 small">
+        <strong>[{{ sg.SuggestionCategory }}] {{ sg.StrategyName }}</strong>
+        <div>Observation: {{ sg.CurrentObservation }}</div>
+        <div class="text-info">Suggestion: {{ sg.ProposedImprovement }}</div>
+      </div>
+      <h6 class="fw-bold mt-3">Recurring Profitable Condition Combinations</h6>
+      <div *ngFor="let p of discoveryReport.RecurringProfitableSetups" class="small mb-1">
+        &bull; {{ p.Symbol }} {{ p.Direction }} &middot; {{ p.SessionName }} &middot; {{ p.SetupName }} ({{ p.SampleTrades }} trades, {{ p.WinRate }}% WR, Exp ${{ p.Expectancy }})
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: LEARNING & MEMORY -->
+  <section *ngIf="activeTab === 'learning'" class="row g-3 font-mono">
+    <div class="col-lg-7" *ngIf="learningDashboard">
+      <div class="card p-3 mb-3">
+        <h6 class="fw-bold mb-2">AI Learning Scores &amp; Progress</h6>
+        <div class="row g-2 text-center small mb-2">
+          <div class="col-4 p-2 border rounded">Risk Mgmt: <strong>{{ learningDashboard.RiskManagementScore }}/100</strong></div>
+          <div class="col-4 p-2 border rounded">Discipline: <strong>{{ learningDashboard.DisciplineScore }}/100</strong></div>
+          <div class="col-4 p-2 border rounded">Consistency: <strong>{{ learningDashboard.ConsistencyScore }}/100</strong></div>
+        </div>
+        <div class="small text-muted" *ngIf="learningDashboard.HistoricalComparison">
+          Period Delta: Recent (${{ learningDashboard.HistoricalComparison.CurrentNetProfit | number:'1.2-2' }}) vs Prior (${{ learningDashboard.HistoricalComparison.PriorNetProfit | number:'1.2-2' }}) &mdash; WR Delta: {{ learningDashboard.HistoricalComparison.WinRateDelta }}%
+        </div>
+      </div>
+
+      <div class="card p-3 mb-3">
+        <h6 class="fw-bold mb-2">AI Trading Memory Log ({{ memorySnapshot?.FeedbackAndMistakes?.length || 0 }} entries)</h6>
+        <div *ngFor="let fb of memorySnapshot?.FeedbackAndMistakes" class="border rounded p-2 mb-2 small">
+          <div class="d-flex justify-content-between">
+            <strong>[{{ fb.Category }}] {{ fb.Title }}</strong>
+            <span class="text-muted">{{ fb.Symbol }} {{ fb.Timeframe }}</span>
+          </div>
+          <div class="text-secondary">{{ fb.Notes }}</div>
+        </div>
+      </div>
+
+      <div class="card p-3" *ngIf="memorySnapshot?.LearningHistory?.length">
+        <h6 class="fw-bold mb-2">Versioned Learning History ({{ memorySnapshot.LearningHistory.length }} versions)</h6>
+        <div *ngFor="let lv of memorySnapshot.LearningHistory" class="border rounded p-2 mb-2 small">
+          <div class="d-flex justify-content-between">
+            <strong>v{{ lv.VersionNumber }} &middot; {{ lv.TriggerEvent }}</strong>
+            <span class="text-muted">Sample {{ lv.ClosedTradesSampled }}t &middot; WR {{ lv.WinRate }}% &middot; Exp ${{ lv.Expectancy }}</span>
+          </div>
+          <div class="text-info">{{ lv.KeyInsight }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card p-3">
+        <h6 class="fw-bold mb-2">Teach AI Trading Memory (Feedback / Rule Note)</h6>
+        <div class="mb-2 small">
+          <label class="form-label mb-1">Category</label>
+          <select class="form-select form-select-sm" [(ngModel)]="feedbackForm.Category">
+            <option value="FEEDBACK">FEEDBACK</option>
+            <option value="PREFERENCE">PREFERENCE</option>
+            <option value="MISTAKE">MISTAKE</option>
+            <option value="RULE_NOTE">RULE_NOTE</option>
+          </select>
+        </div>
+        <div class="row g-2 mb-2 small">
+          <div class="col-6">
+            <label class="form-label mb-1">Symbol</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="feedbackForm.Symbol" />
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">Timeframe</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="feedbackForm.Timeframe" />
+          </div>
+        </div>
+        <div class="mb-2 small">
+          <label class="form-label mb-1">Title</label>
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="feedbackForm.Title" placeholder="e.g. Avoid NY open chop" />
+        </div>
+        <div class="mb-3 small">
+          <label class="form-label mb-1">Notes</label>
+          <textarea rows="3" class="form-control form-control-sm" [(ngModel)]="feedbackForm.Notes"></textarea>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm w-100" (click)="submitMemoryFeedback()">
+          Save to AI Memory
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 7: DECISION COMPARISON -->
+  <section *ngIf="activeTab === 'comparison'" class="card p-3 font-mono">
+    <h5 class="fw-bold mb-2">Decision Comparison (User vs Personal Brain vs Independent Market vs Outcome)</h5>
+    <div class="table-responsive">
+      <table class="table table-sm small align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Symbol / TF</th>
+            <th>Actual Decision</th>
+            <th>Personal Brain Rec</th>
+            <th>Independent Market</th>
+            <th>Actual Outcome</th>
+            <th>Agreement</th>
+            <th>Why / Audit Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of comparisons">
+            <td class="fw-bold">{{ c.Symbol }} ({{ c.Timeframe }})</td>
+            <td>{{ c.ActualDecision }}</td>
+            <td>{{ c.PersonalBrainRecommendation }}</td>
+            <td>{{ c.IndependentMarketBias }}</td>
+            <td>{{ c.ActualOutcome }}</td>
+            <td>
+              <span class="badge" [ngClass]="c.AgreementStatus === 'FULL_AGREEMENT' ? 'bg-success' : (c.AgreementStatus === 'DIVERGENT' ? 'bg-danger' : 'bg-warning text-dark')">
+                {{ c.AgreementStatus }}
+              </span>
+            </td>
+            <td>
+              <div>{{ c.AgreementRationale }}</div>
+              <div class="mt-1 d-flex flex-wrap align-items-center gap-1" *ngIf="c.ActualOutcome === 'PENDING_OUTCOME'">
+                <input type="number" step="any" class="form-control form-control-sm py-0 px-1" style="width: 82px;" placeholder="PnL $" [(ngModel)]="c.pendingOutcomePnl" />
+                <input type="number" step="0.1" class="form-control form-control-sm py-0 px-1" style="width: 68px;" placeholder="R" [(ngModel)]="c.pendingOutcomeR" />
+                <button type="button" class="btn btn-xs btn-outline-success py-0 px-1" (click)="markComparisonOutcome(c, 'WIN')">Mark WIN</button>
+                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" (click)="markComparisonOutcome(c, 'LOSS')">Mark LOSS</button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="!comparisons.length">
+            <td colspan="7" class="text-center text-muted py-3">Run Setup Validator or close trades to populate comparisons.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>

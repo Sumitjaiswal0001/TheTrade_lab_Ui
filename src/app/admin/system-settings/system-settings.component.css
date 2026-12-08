@@ -1,0 +1,43 @@
+.system-container {
+  min-height: 100vh;
+  background-color: var(--mq-bg-app, #000000);
+  color: var(--mq-text-primary, #F3F4F6);
+}
+
+.bg-surface {
+  background-color: var(--mq-surface-elevated, #0D0D0D) !important;
+}
+
+.border-secondary {
+  border-color: var(--mq-border-default, #1F2430) !important;
+}
+
+.border-dashed {
+  border-style: dashed !important;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', 'Fira Code', Menlo, Monaco, Consolas, monospace;
+}
+
+:host-context(body.theme-light) .system-container,
+:host-context([data-theme="light"]) .system-container {
+  background-color: #F8FAFC !important;
+  color: #0F172A !important;
+}
+
+:host-context(body.theme-light) .bg-surface,
+:host-context([data-theme="light"]) .bg-surface {
+  background-color: #FFFFFF !important;
+  color: #0F172A !important;
+}
+
+:host-context(body.theme-light) .border-secondary,
+:host-context([data-theme="light"]) .border-secondary {
+  border-color: #E2E8F0 !important;
+}
+
+:host-context(body.theme-light) .text-white,
+:host-context([data-theme="light"]) .text-white {
+  color: #0F172A !important;
+}

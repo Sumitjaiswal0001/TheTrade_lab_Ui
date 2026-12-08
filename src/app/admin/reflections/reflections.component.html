@@ -1,0 +1,279 @@
+<main id="main" class="main">
+  <!-- Top Header Strip -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h4 class="font-mono fw-bold text-white mb-1">
+        <i class="bi bi-journal-bookmark text-accent me-2"></i> Trading Reflections
+      </h4>
+      <p class="text-secondary small mb-0">Record post-market reviews, what went well, lessons learned, and self-coaching observations.</p>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+      <div class="d-flex align-items-center gap-2">
+        <label class="text-secondary small font-mono d-none d-sm-inline">Account:</label>
+        <select class="form-select form-select-sm bg-dark text-white border-secondary font-mono" [(ngModel)]="selectedAccountId" (change)="onAccountChange()">
+          <option *ngFor="let acc of tradingAccounts" [value]="acc.TradingAccountId">{{ acc.AccountName }}</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-sm font-mono fw-bold d-flex align-items-center gap-2" (click)="openCreatePanel()">
+        <i class="bi bi-plus-lg"></i>
+        <span>Log Reflection</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Period Statistics Cards Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-card p-3 rounded bg-surface border border-secondary cursor-pointer" (click)="setPeriodFilter('Daily')">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="text-secondary small font-mono">Daily Reviews</span>
+          <i class="bi bi-calendar-day text-info"></i>
+        </div>
+        <h4 class="font-mono fw-bold text-white mb-0">{{ stats.DailyCount }}</h4>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card p-3 rounded bg-surface border border-secondary cursor-pointer" (click)="setPeriodFilter('Weekly')">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="text-secondary small font-mono">Weekly Debriefs</span>
+          <i class="bi bi-calendar-week text-warning"></i>
+        </div>
+        <h4 class="font-mono fw-bold text-white mb-0">{{ stats.WeeklyCount }}</h4>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card p-3 rounded bg-surface border border-secondary cursor-pointer" (click)="setPeriodFilter('Monthly')">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="text-secondary small font-mono">Monthly Audits</span>
+          <i class="bi bi-calendar-month text-success"></i>
+        </div>
+        <h4 class="font-mono fw-bold text-white mb-0">{{ stats.MonthlyCount }}</h4>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card p-3 rounded bg-surface border border-secondary cursor-pointer" (click)="setPeriodFilter('Quarterly')">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="text-secondary small font-mono">Avg Discipline Rating</span>
+          <i class="bi bi-star-fill text-warning"></i>
+        </div>
+        <h4 class="font-mono fw-bold text-accent mb-0">{{ stats.AverageRating }} <small class="text-secondary fs-6">/ 10</small></h4>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Bar -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 p-2 bg-surface rounded border border-secondary">
+    <!-- Period Tabs -->
+    <div class="btn-group btn-group-sm" role="group">
+      <button 
+        type="button" 
+        class="btn font-mono" 
+        [ngClass]="activePeriodFilter === 'All' ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setPeriodFilter('All')">
+        All
+      </button>
+      <button 
+        type="button" 
+        class="btn font-mono" 
+        [ngClass]="activePeriodFilter === 'Daily' ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setPeriodFilter('Daily')">
+        Daily
+      </button>
+      <button 
+        type="button" 
+        class="btn font-mono" 
+        [ngClass]="activePeriodFilter === 'Weekly' ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setPeriodFilter('Weekly')">
+        Weekly
+      </button>
+      <button 
+        type="button" 
+        class="btn font-mono" 
+        [ngClass]="activePeriodFilter === 'Monthly' ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setPeriodFilter('Monthly')">
+        Monthly
+      </button>
+      <button 
+        type="button" 
+        class="btn font-mono" 
+        [ngClass]="activePeriodFilter === 'Quarterly' ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setPeriodFilter('Quarterly')">
+        Quarterly
+      </button>
+    </div>
+
+    <!-- Search Input -->
+    <div class="input-group input-group-sm" style="max-width: 280px;">
+      <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-search"></i></span>
+      <input type="text" class="form-control bg-dark text-white border-secondary font-mono" placeholder="Search lessons, notes..." [(ngModel)]="searchQuery">
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="dataLoading" class="text-center py-5">
+    <div class="spinner-border text-info" role="status"></div>
+    <p class="text-secondary small mt-2 font-mono">Loading reflections...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!dataLoading && filteredReflections.length === 0" class="empty-state text-center py-5 rounded border border-secondary border-dashed p-4">
+    <i class="bi bi-journal-text display-4 text-secondary mb-3 d-block"></i>
+    <h5 class="text-white fw-bold">No Reflections Recorded</h5>
+    <p class="text-secondary small mb-3">Professional traders reflect after every session to internalize wins and eliminate repeated mistakes.</p>
+    <button type="button" class="btn btn-outline-info btn-sm font-mono" (click)="openCreatePanel()">
+      <i class="bi bi-pencil-square me-1"></i> Log First Reflection
+    </button>
+  </div>
+
+  <!-- Reflections List -->
+  <div *ngIf="!dataLoading && filteredReflections.length > 0" class="d-flex flex-column gap-3">
+    <div *ngFor="let ref of filteredReflections" class="reflection-card rounded border border-secondary bg-surface p-3 transition-all">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 cursor-pointer" (click)="ref.isExpanded = !ref.isExpanded">
+        <div class="d-flex align-items-center gap-3">
+          <button type="button" class="btn btn-sm btn-link text-secondary p-0">
+            <i class="bi" [ngClass]="ref.isExpanded ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
+          </button>
+          <div>
+            <span class="text-white font-mono fw-bold fs-6">{{ ref.Title }}</span>
+            <span class="text-secondary small font-mono ms-2">{{ ref.ReflectionDate | date:'mediumDate' }}</span>
+          </div>
+          <span class="badge bg-dark border border-secondary font-mono text-info">{{ ref.Period | uppercase }}</span>
+          <span class="badge bg-dark border border-warning font-mono text-warning">
+            <i class="bi bi-star-fill me-1"></i>{{ ref.Rating }}/10
+          </span>
+        </div>
+
+        <div class="d-flex align-items-center gap-2" (click)="$event.stopPropagation()">
+          <button type="button" class="btn btn-outline-secondary btn-sm px-2 text-white" (click)="openEditPanel(ref)" title="Edit">
+            <i class="bi bi-pencil"></i>
+          </button>
+          <button type="button" class="btn btn-outline-danger btn-sm px-2" (click)="deleteReflection(ref)" title="Delete">
+            <i class="bi bi-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Expandable Details -->
+      <div *ngIf="ref.isExpanded" class="mt-3 pt-3 border-top border-secondary">
+        <div class="row g-3">
+          <div class="col-md-6" *ngIf="ref.WhatWentWell">
+            <span class="text-success small font-mono d-block mb-1"><i class="bi bi-check-circle-fill me-1"></i> What Went Well</span>
+            <div class="text-white small p-2 rounded bg-dark border border-secondary whitespace-pre">{{ ref.WhatWentWell }}</div>
+          </div>
+          <div class="col-md-6" *ngIf="ref.LessonsLearned">
+            <span class="text-warning small font-mono d-block mb-1"><i class="bi bi-lightbulb-fill me-1"></i> Lessons Learned</span>
+            <div class="text-white small p-2 rounded bg-dark border border-secondary whitespace-pre">{{ ref.LessonsLearned }}</div>
+          </div>
+          <div class="col-md-6" *ngIf="ref.AreasForImprovement">
+            <span class="text-danger small font-mono d-block mb-1"><i class="bi bi-arrow-up-circle-fill me-1"></i> Areas for Improvement</span>
+            <div class="text-white small p-2 rounded bg-dark border border-secondary whitespace-pre">{{ ref.AreasForImprovement }}</div>
+          </div>
+          <div class="col-md-6" *ngIf="ref.ReflectionText">
+            <span class="text-secondary small font-mono d-block mb-1"><i class="bi bi-card-text me-1"></i> General Reflection & Psychology</span>
+            <div class="text-white-50 small p-2 rounded bg-dark border border-secondary whitespace-pre">{{ ref.ReflectionText }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- Sliding Panel for Log/Edit Reflection -->
+<app-sliding-panel
+  [isOpen]="isPanelOpen"
+  [title]="editingReflection.ReflectionId > 0 ? 'Edit Reflection' : 'Log Reflection'"
+  [subtitle]="editingReflection.Period + ' Review'"
+  icon="bi-journal-bookmark"
+  width="540px"
+  [isSubmitting]="isSubmitting"
+  (close)="closePanel()"
+  (save)="saveReflection()">
+
+  <div class="d-flex flex-column gap-3 font-mono">
+    <!-- Period & Date Row -->
+    <div class="row g-2">
+      <div class="col-6">
+        <label class="form-label text-secondary small mb-1">Review Period <span class="text-danger">*</span></label>
+        <select class="form-select form-select-sm bg-dark text-white border-secondary font-mono" [(ngModel)]="editingReflection.Period">
+          <option value="Daily">Daily</option>
+          <option value="Weekly">Weekly</option>
+          <option value="Monthly">Monthly</option>
+          <option value="Quarterly">Quarterly</option>
+        </select>
+      </div>
+      <div class="col-6">
+        <label class="form-label text-secondary small mb-1">Date <span class="text-danger">*</span></label>
+        <input type="date" class="form-control form-control-sm bg-dark text-white border-secondary font-mono" [(ngModel)]="editingReflection.ReflectionDate">
+      </div>
+    </div>
+
+    <!-- Title & Rating Row -->
+    <div class="row g-2">
+      <div class="col-8">
+        <label class="form-label text-secondary small mb-1">Title / Main Theme <span class="text-danger">*</span></label>
+        <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary font-mono" placeholder="E.g., Great patience on NQ morning session" [(ngModel)]="editingReflection.Title">
+      </div>
+      <div class="col-4">
+        <label class="form-label text-secondary small mb-1">Discipline Rating (1-10)</label>
+        <select class="form-select form-select-sm bg-dark text-white border-secondary font-mono" [(ngModel)]="editingReflection.Rating">
+          <option [ngValue]="10">10 - Flawless</option>
+          <option [ngValue]="9">9 - Excellent</option>
+          <option [ngValue]="8">8 - Good</option>
+          <option [ngValue]="7">7 - Acceptable</option>
+          <option [ngValue]="6">6 - Minor Slips</option>
+          <option [ngValue]="5">5 - Average</option>
+          <option [ngValue]="4">4 - Poor</option>
+          <option [ngValue]="3">3 - FOMO / Impulsive</option>
+          <option [ngValue]="2">2 - Revenge Trading</option>
+          <option [ngValue]="1">1 - Severe Tilt</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- What Went Well -->
+    <div>
+      <label class="form-label text-success small mb-1"><i class="bi bi-check-circle me-1"></i> What Went Well?</label>
+      <textarea 
+        class="form-control form-control-sm bg-dark text-white border-secondary font-mono" 
+        rows="2" 
+        [(ngModel)]="editingReflection.WhatWentWell"
+        placeholder="E.g., Followed risk limit strictly, walked away after 2 wins...">
+      </textarea>
+    </div>
+
+    <!-- Lessons Learned -->
+    <div>
+      <label class="form-label text-warning small mb-1"><i class="bi bi-lightbulb me-1"></i> Lessons Learned</label>
+      <textarea 
+        class="form-control form-control-sm bg-dark text-white border-secondary font-mono" 
+        rows="2" 
+        [(ngModel)]="editingReflection.LessonsLearned"
+        placeholder="E.g., Exiting early before TP cost 1.5R. Trust the stop/target bracket...">
+      </textarea>
+    </div>
+
+    <!-- Areas for Improvement -->
+    <div>
+      <label class="form-label text-danger small mb-1"><i class="bi bi-arrow-up-circle me-1"></i> Areas for Improvement</label>
+      <textarea 
+        class="form-control form-control-sm bg-dark text-white border-secondary font-mono" 
+        rows="2" 
+        [(ngModel)]="editingReflection.AreasForImprovement"
+        placeholder="E.g., Wait for full 5-minute candle close before executing...">
+      </textarea>
+    </div>
+
+    <!-- General Reflection -->
+    <div>
+      <label class="form-label text-secondary small mb-1"><i class="bi bi-journal-text me-1"></i> Detailed Reflection / Emotional Notes</label>
+      <textarea 
+        class="form-control form-control-sm bg-dark text-white border-secondary font-mono" 
+        rows="3" 
+        [(ngModel)]="editingReflection.ReflectionText"
+        placeholder="Deeper observations about mindset, market conditions, or routine...">
+      </textarea>
+    </div>
+  </div>
+</app-sliding-panel>
+</main>

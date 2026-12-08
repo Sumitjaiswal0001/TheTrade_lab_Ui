@@ -1,0 +1,14 @@
+.ai-stat-box {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.nav-pills .nav-link {
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: inherit;
+}
+
+.nav-pills .nav-link.active {
+  background-color: #0d6efd;
+  color: #ffffff;
+  border-color: #0d6efd;
+}

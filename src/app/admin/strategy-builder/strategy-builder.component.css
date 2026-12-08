@@ -1,0 +1,114 @@
+.strategy-builder-container {
+  padding: 0;
+  background-color: transparent;
+}
+
+@media (max-width: 767.98px) {
+  .strategy-list-scroll {
+    max-height: 260px;
+  }
+
+  .nav-tabs {
+    flex-wrap: wrap !important;
+  }
+
+  .nav-tabs .nav-link {
+    font-size: 0.78rem !important;
+    padding: 0.45rem 0.65rem !important;
+  }
+}
+
+.brand-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.strategy-list-scroll {
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+}
+
+.strategy-list-item {
+  transition: all 0.18s ease-in-out;
+}
+
+.strategy-list-item:hover {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  border-color: #0d6efd !important;
+}
+
+.nav-tabs .nav-link {
+  color: #94a3b8 !important;
+  font-size: 0.88rem;
+  padding: 0.65rem 1rem;
+  border-radius: 6px 6px 0 0;
+  transition: all 0.2s ease;
+}
+
+.nav-tabs .nav-link:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.nav-tabs .nav-link.active {
+  background-color: #0f172a !important;
+  border-bottom: 2px solid #f59e0b !important;
+}
+
+.fade-in {
+  animation: fadeIn 0.25s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fs-8 {
+  font-size: 0.72rem;
+}
+
+:host-context(body.theme-dark) .bg-dark-subtle,
+:host-context([data-theme="dark"]) .bg-dark-subtle {
+  background-color: #12141A !important;
+  color: #F3F4F6 !important;
+}
+
+:host-context(body.theme-light) .bg-dark-subtle,
+:host-context([data-theme="light"]) .bg-dark-subtle {
+  background-color: #F8FAFC !important;
+  color: #0F172A !important;
+}
+
+:host-context(body.theme-light) .strategy-list-item:hover,
+:host-context([data-theme="light"]) .strategy-list-item:hover {
+  background-color: #F1F5F9 !important;
+}
+
+:host-context(body.theme-light) .nav-tabs .nav-link,
+:host-context([data-theme="light"]) .nav-tabs .nav-link {
+  color: #475569 !important;
+}
+
+:host-context(body.theme-light) .nav-tabs .nav-link:hover,
+:host-context([data-theme="light"]) .nav-tabs .nav-link:hover {
+  color: #0F172A !important;
+  background: #F1F5F9 !important;
+}
+
+:host-context(body.theme-light) .nav-tabs .nav-link.active,
+:host-context([data-theme="light"]) .nav-tabs .nav-link.active {
+  background-color: #FFFFFF !important;
+  color: #B45309 !important;
+  border-bottom: 2px solid #D97706 !important;
+}

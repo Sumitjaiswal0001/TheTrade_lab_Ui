@@ -1,0 +1,54 @@
+<!-- Backdrop (semi-transparent to keep page visible on left) -->
+<div class="panel-backdrop" *ngIf="isOpen" (click)="closePanel()"></div>
+
+<!-- Sliding Panel from Right -->
+<div 
+  class="sliding-panel" 
+  [class.open]="isOpen" 
+  [style.width]="width"
+  [style.max-width]="'100vw'">
+
+  <!-- Panel Header (Sticky) -->
+  <div class="panel-header d-flex align-items-center justify-content-between p-3 border-bottom border-dark-subtle">
+    <div class="d-flex align-items-center gap-2 text-truncate pe-2">
+      <div class="panel-icon-wrap d-flex align-items-center justify-content-center">
+        <i class="bi {{ icon }} text-accent fs-5"></i>
+      </div>
+      <div class="text-truncate">
+        <h5 class="panel-title mb-0 font-mono fw-bold text-white text-truncate">{{ title }}</h5>
+        <span class="panel-subtitle small text-secondary d-block text-truncate" *ngIf="subtitle">{{ subtitle }}</span>
+      </div>
+    </div>
+    <button 
+      type="button" 
+      class="btn-close-panel d-flex align-items-center justify-content-center" 
+      (click)="closePanel()" 
+      title="Close Panel (Esc)">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <!-- Panel Body (Scrollable) -->
+  <div class="panel-body p-4">
+    <ng-content></ng-content>
+  </div>
+
+  <!-- Panel Footer (Sticky Actions) -->
+  <div class="panel-footer d-flex align-items-center justify-content-between p-3 border-top border-dark-subtle" *ngIf="showFooter">
+    <button type="button" class="btn btn-outline-secondary btn-sm font-mono px-3" (click)="closePanel()">
+      Cancel
+    </button>
+    <div class="d-flex gap-2">
+      <ng-content select="[panel-actions]"></ng-content>
+      <button 
+        type="button" 
+        class="btn btn-primary btn-sm font-mono fw-bold px-4 d-flex align-items-center gap-2" 
+        [disabled]="isSubmitting || !isValid" 
+        (click)="onSave()">
+        <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm" role="status"></span>
+        <i *ngIf="!isSubmitting" class="bi bi-check2-circle"></i>
+        <span>{{ saveButtonText }}</span>
+      </button>
+    </div>
+  </div>
+</div>

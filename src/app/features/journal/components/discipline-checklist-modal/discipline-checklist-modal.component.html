@@ -1,0 +1,70 @@
+<div class="checklist-modal-backdrop" (click)="onClose()">
+  <div class="checklist-modal-card card shadow-2xl p-0" (click)="$event.stopPropagation()">
+    
+    <!-- Modal Header -->
+    <div class="modal-header-strip d-flex align-items-center justify-content-between px-3 py-2 border-bottom border-secondary"
+         style="background: #151C2C;">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-shield-check text-info fs-5"></i>
+        <strong class="text-white font-mono small">Pre-Trade Discipline Checklist</strong>
+      </div>
+      <button type="button" class="btn btn-sm btn-link text-muted p-0" (click)="onClose()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="p-3 font-mono" style="background: #0B0F19; color: #94A3B8; font-size: 0.78rem;">
+      <p class="text-muted small mb-3">
+        Enforce institutional strategy adherence. All required risk, structural, and psychological parameters must be checked before initiating trade execution.
+      </p>
+
+      <div class="d-flex flex-column gap-2">
+        <div *ngFor="let item of checklist"
+             class="checklist-item d-flex align-items-center justify-content-between p-2 rounded"
+             [style.background]="item.checked ? 'rgba(0, 214, 163, 0.08)' : '#151C2C'"
+             [style.borderColor]="item.checked ? '#00D6A3' : '#1E293B'"
+             style="border: 1px solid #1E293B; cursor: pointer;"
+             (click)="item.checked = !item.checked; onItemToggle()">
+          
+          <div class="d-flex align-items-center gap-2">
+            <input class="form-check-input mt-0"
+                   type="checkbox"
+                   [checked]="item.checked"
+                   (click)="$event.stopPropagation()"
+                   (change)="onItemToggle()">
+            <span [class.text-white]="item.checked">{{ item.label }}</span>
+          </div>
+
+          <div class="d-flex align-items-center gap-1">
+            <span class="badge" [ngClass]="item.category === 'Structure' ? 'bg-primary' : (item.category === 'Risk' ? 'bg-danger' : 'bg-warning text-dark')" style="font-size: 0.65rem;">
+              {{ item.category }}
+            </span>
+            <span *ngIf="item.required" class="badge bg-secondary text-dark" style="font-size: 0.65rem;">REQ</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="modal-footer-strip d-flex align-items-center justify-content-between px-3 py-2 border-top border-secondary font-mono small"
+         style="background: #151C2C;">
+      <span [ngClass]="isAllRequiredChecked ? 'text-positive fw-bold' : 'text-danger'">
+        <i class="bi" [ngClass]="isAllRequiredChecked ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill'"></i>
+        {{ isAllRequiredChecked ? 'Discipline Verified' : 'Mandatory rules unchecked' }}
+      </span>
+
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="onClose()">Cancel</button>
+        <button type="button"
+                class="btn btn-sm btn-primary fw-bold"
+                [disabled]="!isAllRequiredChecked"
+                (click)="confirmAdherence()">
+          Approve & Sign
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

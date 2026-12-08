@@ -1,0 +1,215 @@
+<div class="chart-settings-panel">
+  <!-- Panel Header -->
+  <div class="panel-header">
+    <span class="panel-title"><i class="bi bi-gear-wide-connected me-1"></i> Chart Settings</span>
+    <button class="close-btn" (click)="close()" title="Close Settings">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div class="tab-nav">
+    <button class="tab-btn" [class.active]="activeTab === 'theme'" (click)="activeTab = 'theme'">
+      <i class="bi bi-palette"></i> Theme
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'candles'" (click)="activeTab = 'candles'">
+      <i class="bi bi-bar-chart"></i> Candles
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'indicators'" (click)="activeTab = 'indicators'">
+      <i class="bi bi-activity"></i> Indicators
+    </button>
+  </div>
+
+  <!-- ═══════════ Theme Tab ═══════════ -->
+  <div class="tab-content" *ngIf="activeTab === 'theme'">
+    <!-- Preset Themes -->
+    <div class="section-label">Quick Presets</div>
+    <div class="preset-grid">
+      <button
+        *ngFor="let p of presetThemes"
+        class="preset-chip"
+        [style.borderColor]="settings.theme.backgroundColor === p.theme.backgroundColor ? p.candles.bullishBody : 'transparent'"
+        (click)="applyPreset(p)">
+        <span class="preset-swatch" [style.background]="p.theme.backgroundColor">
+          <span class="mini-candle-up" [style.background]="p.candles.bullishBody"></span>
+          <span class="mini-candle-down" [style.background]="p.candles.bearishBody"></span>
+        </span>
+        <span class="preset-name">{{ p.name }}</span>
+      </button>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Background Color -->
+    <div class="section-label">Chart Background</div>
+    <div class="color-input-row">
+      <input type="color" [ngModel]="settings.theme.backgroundColor" (ngModelChange)="settings.theme.backgroundColor = $event; onThemePropertyChange()" />
+      <input type="text" class="hex-input" [ngModel]="settings.theme.backgroundColor" (ngModelChange)="settings.theme.backgroundColor = $event; onThemePropertyChange()" />
+    </div>
+
+    <!-- Grid Lines -->
+    <div class="section-label">Grid Lines</div>
+    <div class="color-input-row">
+      <label class="mini-label">Vertical</label>
+      <input type="color" [ngModel]="settings.theme.gridVertColor" (ngModelChange)="settings.theme.gridVertColor = $event; onThemePropertyChange()" />
+      <input type="text" class="hex-input" [ngModel]="settings.theme.gridVertColor" (ngModelChange)="settings.theme.gridVertColor = $event; onThemePropertyChange()" />
+    </div>
+    <div class="color-input-row">
+      <label class="mini-label">Horizontal</label>
+      <input type="color" [ngModel]="settings.theme.gridHorzColor" (ngModelChange)="settings.theme.gridHorzColor = $event; onThemePropertyChange()" />
+      <input type="text" class="hex-input" [ngModel]="settings.theme.gridHorzColor" (ngModelChange)="settings.theme.gridHorzColor = $event; onThemePropertyChange()" />
+    </div>
+
+    <!-- Text & Crosshair -->
+    <div class="section-label">Text & Crosshair</div>
+    <div class="color-input-row">
+      <label class="mini-label">Axis Text</label>
+      <input type="color" [ngModel]="settings.theme.textColor" (ngModelChange)="settings.theme.textColor = $event; onThemePropertyChange()" />
+      <input type="text" class="hex-input" [ngModel]="settings.theme.textColor" (ngModelChange)="settings.theme.textColor = $event; onThemePropertyChange()" />
+    </div>
+    <div class="color-input-row">
+      <label class="mini-label">Crosshair</label>
+      <input type="color" [ngModel]="settings.theme.crosshairColor" (ngModelChange)="settings.theme.crosshairColor = $event; onThemePropertyChange()" />
+      <input type="text" class="hex-input" [ngModel]="settings.theme.crosshairColor" (ngModelChange)="settings.theme.crosshairColor = $event; onThemePropertyChange()" />
+    </div>
+
+    <!-- Volume Colors -->
+    <div class="section-label">Volume Histogram</div>
+    <div class="color-input-row">
+      <label class="mini-label">Bull Vol</label>
+      <input type="text" class="hex-input full" [ngModel]="settings.theme.volumeBullishColor" (ngModelChange)="settings.theme.volumeBullishColor = $event; onThemePropertyChange()" placeholder="rgba(...)" />
+    </div>
+    <div class="color-input-row">
+      <label class="mini-label">Bear Vol</label>
+      <input type="text" class="hex-input full" [ngModel]="settings.theme.volumeBearishColor" (ngModelChange)="settings.theme.volumeBearishColor = $event; onThemePropertyChange()" placeholder="rgba(...)" />
+    </div>
+  </div>
+
+  <!-- ═══════════ Candle Colors Tab ═══════════ -->
+  <div class="tab-content" *ngIf="activeTab === 'candles'">
+    <!-- Chart Type -->
+    <div class="section-label">Chart Type</div>
+    <div class="chart-type-row">
+      <button class="type-btn" [class.active]="settings.chartType === 'candlestick'" (click)="settings.chartType = 'candlestick'; onCandlePropertyChange()">
+        <i class="bi bi-bar-chart"></i> Candles
+      </button>
+      <button class="type-btn" [class.active]="settings.chartType === 'line'" (click)="settings.chartType = 'line'; onCandlePropertyChange()">
+        <i class="bi bi-graph-up"></i> Line
+      </button>
+      <button class="type-btn" [class.active]="settings.chartType === 'area'" (click)="settings.chartType = 'area'; onCandlePropertyChange()">
+        <i class="bi bi-graph-up-arrow"></i> Area
+      </button>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Bullish Candle Colors -->
+    <div class="section-label" style="color: #00D6A3">▲ Bullish (Up) Candle</div>
+    <div class="color-input-row">
+      <label class="mini-label">Body</label>
+      <input type="color" [ngModel]="settings.candles.bullishBody" (ngModelChange)="settings.candles.bullishBody = $event; onCandlePropertyChange()" />
+      <input type="text" class="hex-input" [ngModel]="settings.candles.bullishBody" (ngModelChange)="settings.candles.bullishBody = $event; onCandlePropertyChange()" />
+    </div>
+    <div class="color-input-row">
+      <label class="mini-label">Wick</label>
+      <input type="color" [ngModel]="settings.candles.bullishWick" (ngModelChange)="settings.candles.bullishWick = $event; onCandlePropertyChange()" />
+      <input type="text" class="hex-input" [ngModel]="settings.candles.bullishWick" (ngModelChange)="settings.candles.bullishWick = $event; onCandlePropertyChange()" />
+    </div>
+    <div class="color-input-row">
+      <label class="mini-label">Border</label>
+      <input type="color" [ngModel]="settings.candles.bullishBorder" (ngModelChange)="settings.candles.bullishBorder = $event; onCandlePropertyChange()" />
+      <input type="text" class="hex-input" [ngModel]="settings.candles.bullishBorder" (ngModelChange)="settings.candles.bullishBorder = $event; onCandlePropertyChange()" />
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Bearish Candle Colors -->
+    <div class="section-label" style="color: #FF5D73">▼ Bearish (Down) Candle</div>
+    <div class="color-input-row">
+      <label class="mini-label">Body</label>
+      <input type="color" [ngModel]="settings.candles.bearishBody" (ngModelChange)="settings.candles.bearishBody = $event; onCandlePropertyChange()" />
+      <input type="text" class="hex-input" [ngModel]="settings.candles.bearishBody" (ngModelChange)="settings.candles.bearishBody = $event; onCandlePropertyChange()" />
+    </div>
+    <div class="color-input-row">
+      <label class="mini-label">Wick</label>
+      <input type="color" [ngModel]="settings.candles.bearishWick" (ngModelChange)="settings.candles.bearishWick = $event; onCandlePropertyChange()" />
+      <input type="text" class="hex-input" [ngModel]="settings.candles.bearishWick" (ngModelChange)="settings.candles.bearishWick = $event; onCandlePropertyChange()" />
+    </div>
+    <div class="color-input-row">
+      <label class="mini-label">Border</label>
+      <input type="color" [ngModel]="settings.candles.bearishBorder" (ngModelChange)="settings.candles.bearishBorder = $event; onCandlePropertyChange()" />
+      <input type="text" class="hex-input" [ngModel]="settings.candles.bearishBorder" (ngModelChange)="settings.candles.bearishBorder = $event; onCandlePropertyChange()" />
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Border Toggle -->
+    <div class="toggle-row">
+      <label class="toggle-label">Show Candle Borders</label>
+      <input type="checkbox" class="toggle-check" [ngModel]="settings.candles.borderVisible" (ngModelChange)="settings.candles.borderVisible = $event; onCandlePropertyChange()" />
+    </div>
+  </div>
+
+  <!-- ═══════════ Indicators Tab ═══════════ -->
+  <div class="tab-content" *ngIf="activeTab === 'indicators'">
+    <!-- Add Indicator Buttons -->
+    <div class="section-label">Add Indicator</div>
+    <div class="add-indicator-row">
+      <button class="add-btn" (click)="addCustomSMA()"><i class="bi bi-plus-circle"></i> SMA</button>
+      <button class="add-btn" (click)="addCustomEMA()"><i class="bi bi-plus-circle"></i> EMA</button>
+      <button class="add-btn" (click)="addBollinger()"><i class="bi bi-plus-circle"></i> Bollinger</button>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <!-- Indicator List -->
+    <div class="section-label">Active Indicators</div>
+    <div class="indicator-list" *ngIf="settings.indicators.length > 0; else noIndicators">
+      <div class="indicator-card" *ngFor="let ind of settings.indicators; let i = index">
+        <div class="ind-header">
+          <input type="checkbox" class="toggle-check" [ngModel]="ind.enabled" (ngModelChange)="ind.enabled = $event; onIndicatorPropertyChange()" />
+          <span class="ind-label" [style.color]="ind.color">{{ ind.label }}</span>
+          <button class="remove-ind-btn" (click)="removeIndicator(i)" title="Remove">
+            <i class="bi bi-x"></i>
+          </button>
+        </div>
+
+        <div class="ind-controls" *ngIf="ind.enabled">
+          <div class="color-input-row">
+            <label class="mini-label">Color</label>
+            <input type="color" [ngModel]="ind.color" (ngModelChange)="ind.color = $event; onIndicatorPropertyChange()" />
+            <input type="text" class="hex-input" [ngModel]="ind.color" (ngModelChange)="ind.color = $event; onIndicatorPropertyChange()" />
+          </div>
+          <div class="color-input-row">
+            <label class="mini-label">Period</label>
+            <input type="number" class="period-input" [ngModel]="ind.period" (ngModelChange)="ind.period = $event; ind.label = ind.type.toUpperCase() + ' ' + $event; onIndicatorPropertyChange()" min="2" max="500" />
+          </div>
+          <div class="color-input-row">
+            <label class="mini-label">Width</label>
+            <select class="width-select" [ngModel]="ind.lineWidth" (ngModelChange)="ind.lineWidth = $event; onIndicatorPropertyChange()">
+              <option [ngValue]="1">1px</option>
+              <option [ngValue]="2">2px</option>
+              <option [ngValue]="3">3px</option>
+            </select>
+          </div>
+
+          <!-- Bollinger extra controls -->
+          <div *ngIf="ind.type === 'bollinger'" class="color-input-row">
+            <label class="mini-label">Std Dev</label>
+            <input type="number" class="period-input" [ngModel]="ind.stdDev" (ngModelChange)="ind.stdDev = $event; onIndicatorPropertyChange()" min="0.5" max="5" step="0.5" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <ng-template #noIndicators>
+      <div class="empty-text">No indicators configured. Click "+ SMA", "+ EMA", or "+ Bollinger" above to add one.</div>
+    </ng-template>
+  </div>
+
+  <!-- Footer -->
+  <div class="panel-footer">
+    <button class="reset-btn" (click)="resetDefaults()">
+      <i class="bi bi-arrow-counterclockwise"></i> Reset All Defaults
+    </button>
+  </div>
+</div>

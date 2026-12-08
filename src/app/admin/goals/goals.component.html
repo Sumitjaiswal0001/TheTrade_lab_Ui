@@ -1,0 +1,358 @@
+<main id="main" class="main">
+  <!-- TradeZella Goals Header -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="goal-head-icon"><i class="bi bi-bullseye"></i></span>
+        <h4 class="fw-bold mb-0 goal-page-title">Trading Goals &amp; Milestones</h4>
+      </div>
+      <p class="text-secondary small mb-0">
+        Set live profit, balance, win rate, trade count, or risk goals that track automatically from your connected account.
+      </p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <select class="form-select form-select-sm bg-dark text-white border-secondary font-mono"
+        style="min-width: 175px;" [(ngModel)]="selectedAccountId" (change)="onAccountChange()">
+        <option *ngFor="let acc of tradingAccounts" [value]="acc.TradingAccountId">{{ acc.AccountName }}</option>
+      </select>
+
+      <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
+        (click)="syncAccountAndRefresh()" [disabled]="isSyncingAccount" title="Sync account & recalculate goals">
+        <i class="bi bi-arrow-repeat" [class.spin]="isSyncingAccount || dataLoading"></i>
+        <span>{{ isSyncingAccount ? 'Syncing...' : 'Sync Live' }}</span>
+      </button>
+
+      <button type="button" class="btn btn-primary btn-sm fw-bold d-flex align-items-center gap-2"
+        (click)="openCreatePanel()">
+        <i class="bi bi-plus-lg"></i>
+        <span>Set New Goal</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary KPI Strip -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-card p-3">
+        <span class="text-secondary small d-block mb-1">Goals Shown</span>
+        <strong class="fs-4 font-mono">{{ goals.length }}</strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card p-3">
+        <span class="text-secondary small d-block mb-1">Auto-Tracked Live</span>
+        <strong class="fs-4 font-mono text-indigo">{{ getAutoTrackedCount() }}</strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card p-3">
+        <span class="text-secondary small d-block mb-1">Completed</span>
+        <strong class="fs-4 font-mono text-success">{{ getCompletedGoalsCount() }}</strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card p-3">
+        <span class="text-secondary small d-block mb-1">Avg Progress</span>
+        <strong class="fs-4 font-mono text-info">{{ getAverageProgress() }}%</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters Strip -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 p-2 px-3 bg-surface">
+    <div class="d-flex flex-wrap gap-1">
+      <button *ngFor="let p of periodFilters" type="button" class="btn btn-sm"
+        [ngClass]="activePeriodFilter === p ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setPeriodFilter(p)">
+        {{ p }}
+      </button>
+    </div>
+
+    <div class="btn-group btn-group-sm">
+      <button *ngFor="let s of statusFilters" type="button" class="btn"
+        [ngClass]="activeStatusFilter === s ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setStatusFilter(s)">
+        {{ s }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="dataLoading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="text-secondary small mt-2 font-mono">Calculating live goal progress...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!dataLoading && goals.length === 0"
+    class="empty-state text-center py-5 bg-surface border-dashed p-4">
+    <i class="bi bi-award display-4 text-secondary mb-3 d-block"></i>
+    <h5 class="fw-bold">No Goals Found</h5>
+    <p class="text-secondary small mb-3">
+      Create a profit target, balance milestone, win rate goal, or risk limit and let it track automatically from your trades.
+    </p>
+    <button type="button" class="btn btn-primary btn-sm" (click)="openCreatePanel()">
+      <i class="bi bi-plus-lg me-1"></i> Create Your First Goal
+    </button>
+  </div>
+
+  <!-- Goals Grid -->
+  <div *ngIf="!dataLoading && goals.length > 0" class="row g-3">
+    <div *ngFor="let goal of goals" class="col-lg-6 col-xl-4">
+      <div class="goal-card h-100 d-flex flex-column justify-content-between p-3 p-sm-4"
+        [ngClass]="goal.IsLimitBreached || goal.IsOverdue ? 'border-danger' : (goal.IsCompleted ? 'border-success' : '')">
+
+        <div>
+          <!-- Card Header Badges -->
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
+            <div class="d-flex align-items-center gap-1 flex-wrap">
+              <span class="goal-period-badge font-mono">{{ goal.Period }}</span>
+              <span *ngIf="goal.IsAutoTracked" class="live-track-badge font-mono">
+                <i class="bi bi-broadcast me-1"></i>Live Synced
+              </span>
+              <span *ngIf="goal.IsCompleted" class="badge bg-success font-mono" style="font-size: 0.68rem;">
+                <i class="bi bi-check-circle-fill me-1"></i>Achieved
+              </span>
+              <span *ngIf="goal.IsLimitBreached" class="badge bg-danger font-mono animate-pulse" style="font-size: 0.68rem;">
+                <i class="bi bi-shield-exclamation me-1"></i>Limit Breached
+              </span>
+              <span *ngIf="goal.IsOverdue && !goal.IsLimitBreached" class="badge bg-danger font-mono" style="font-size: 0.68rem;">
+                Overdue
+              </span>
+            </div>
+
+            <span class="font-mono text-secondary" style="font-size: 0.72rem;">
+              <i class="bi bi-calendar3 me-1"></i>{{ goal.TargetDate | date:'mediumDate' }}
+            </span>
+          </div>
+
+          <!-- Goal Title & Description -->
+          <h5 class="fw-bold mb-2 goal-card-title">{{ goal.Title }}</h5>
+          <p class="text-secondary small mb-3 whitespace-pre" *ngIf="goal.Description">{{ goal.Description }}</p>
+
+          <!-- Live Account Tracker Meter Box -->
+          <div *ngIf="goal.IsAutoTracked" class="live-meter-box mb-3 p-3 rounded">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <span class="text-secondary small">{{ getMetricOption(goal.AutoMetricType).label.replace(' (Auto)', '').replace(' (Auto Guard)', '') }}</span>
+              <span class="font-mono small text-secondary">{{ goal.Period }} window</span>
+            </div>
+            <div class="d-flex align-items-baseline justify-content-between gap-2 font-mono">
+              <strong class="fs-5"
+                [ngClass]="goal.IsLimitBreached ? 'text-danger' : (isGuardMetric(goal.AutoMetricType) || (goal.AutoCurrentValue || 0) >= 0 ? 'text-success' : 'text-danger')">
+                {{ formatMetricValue(goal, goal.AutoCurrentValue) }}
+              </strong>
+              <span class="small text-secondary">
+                {{ isGuardMetric(goal.AutoMetricType) ? 'Limit:' : 'Target:' }}
+                <strong class="goal-target-val">{{ formatMetricValue(goal, goal.AutoTargetValue) }}</strong>
+              </span>
+            </div>
+          </div>
+
+          <!-- Optional Note / Manual Success Metric -->
+          <div *ngIf="goal.SuccessMetrics" class="mb-3 p-2 px-3 rounded goal-note-box">
+            <span class="text-secondary font-mono small d-block mb-1">
+              <i class="bi bi-bullseye text-warning me-1"></i> Note / Target Rule
+            </span>
+            <span class="small">{{ goal.SuccessMetrics }}</span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="mb-3">
+            <div class="d-flex align-items-center justify-content-between font-mono small mb-1">
+              <span class="text-secondary">{{ isGuardMetric(goal.AutoMetricType) ? 'Risk Safety Buffer' : 'Progress' }}</span>
+              <strong [ngClass]="goal.IsLimitBreached ? 'text-danger' : (goal.Progress >= 100 ? 'text-success' : 'text-indigo')">
+                {{ goal.Progress }}%
+              </strong>
+            </div>
+            <div class="progress progress-dark" style="height: 7px;">
+              <div class="progress-bar" role="progressbar" [style.width.%]="goal.Progress"
+                [ngClass]="goal.IsLimitBreached || goal.IsOverdue ? 'bg-danger' : (goal.Progress >= 100 ? 'bg-success' : 'bg-indigo')">
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-Checklist Items -->
+          <div class="checklist-box mb-3" *ngIf="goal.ChecklistItems && goal.ChecklistItems.length > 0">
+            <div class="text-secondary font-mono small mb-2 d-flex align-items-center justify-content-between">
+              <span>Action Items:</span>
+              <span>{{ getCompletedCount(goal.ChecklistItems) }}/{{ goal.ChecklistItems.length }}</span>
+            </div>
+            <div class="d-flex flex-column gap-2">
+              <div *ngFor="let item of goal.ChecklistItems"
+                class="d-flex align-items-start gap-2 checklist-item-row p-1 rounded cursor-pointer"
+                (click)="toggleChecklistItem(goal, item)">
+                <input type="checkbox" class="form-check-input mt-1 cursor-pointer" [checked]="item.IsCompleted"
+                  (click)="$event.stopPropagation(); toggleChecklistItem(goal, item)">
+                <span class="small flex-grow-1"
+                  [ngClass]="item.IsCompleted ? 'text-decoration-line-through text-secondary' : ''">
+                  {{ item.Title }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Footer Actions -->
+        <div class="d-flex align-items-center justify-content-between pt-2 border-top border-secondary mt-2">
+          <span class="text-secondary font-mono small">
+            <i class="bi bi-wallet2 me-1"></i>{{ goal.AccountName }}
+          </span>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="openEditPanel(goal)">
+              <i class="bi bi-pencil me-1"></i> Edit
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="deleteGoal(goal)">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit Sliding Panel -->
+  <app-sliding-panel [isOpen]="isPanelOpen" [width]="'520px'"
+    [title]="goalForm.TradingGoalId ? 'Edit Trading Goal' : 'Create Trading Goal'" [isSubmitting]="isSaving"
+    saveButtonText="Save Goal" (close)="closePanel()" (save)="saveGoal()">
+
+    <div class="p-3 d-flex flex-column gap-3">
+      <!-- Quick 1-Click Goal Templates -->
+      <div>
+        <label class="form-label text-secondary small fw-bold mb-1">Quick Goal Templates (1-Click)</label>
+        <div class="d-flex flex-wrap gap-1">
+          <button *ngFor="let preset of quickPresets" type="button"
+            class="btn btn-sm btn-outline-secondary font-mono" style="font-size: 0.72rem;"
+            (click)="applyQuickPreset(preset)">
+            + {{ preset.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Linked Account -->
+      <div>
+        <label class="form-label text-secondary small fw-bold">Track From Account *</label>
+        <select class="form-select bg-dark text-white border-secondary font-mono" [(ngModel)]="goalForm.TradingAccountId">
+          <option *ngFor="let acc of tradingAccounts" [value]="acc.TradingAccountId">
+            {{ acc.AccountName }} ({{ acc.Broker }} • Bal: {{ getCurrencySymbol(acc.Currency) }}{{ acc.CurrentBalance | number:'1.2-2' }})
+          </option>
+        </select>
+      </div>
+
+      <!-- Title -->
+      <div>
+        <label class="form-label text-secondary small fw-bold">Goal Title *</label>
+        <input type="text" class="form-control bg-dark text-white border-secondary"
+          placeholder="e.g. Reach ₹1,000 Weekly Net Profit or Maintain 55% Win Rate" [(ngModel)]="goalForm.Title">
+      </div>
+
+      <!-- Auto-Track Mode + Target Value -->
+      <div class="p-3 rounded live-meter-box">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <label class="form-label small fw-bold m-0">
+            <i class="bi bi-broadcast text-indigo me-1"></i> Automatic Account Tracking
+          </label>
+          <span class="live-track-badge font-mono">Live Sync</span>
+        </div>
+
+        <div class="mb-2">
+          <select class="form-select form-select-sm bg-dark text-white border-secondary"
+            [(ngModel)]="goalForm.AutoMetricType">
+            <option *ngFor="let opt of autoMetricOptions" [value]="opt.key">{{ opt.label }}</option>
+          </select>
+          <small class="text-secondary d-block mt-1" style="font-size: 0.72rem;">
+            {{ getMetricOption(goalForm.AutoMetricType).hint }}
+          </small>
+        </div>
+
+        <div *ngIf="goalForm.AutoMetricType !== 'MANUAL'" class="mt-2">
+          <label class="form-label text-secondary small fw-bold mb-1">
+            Target Value ({{ getMetricUnitSuffix(goalForm.AutoMetricType) }}) *
+          </label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-dark border-secondary text-secondary font-mono"
+              *ngIf="getMetricOption(goalForm.AutoMetricType).unit === 'CURRENCY'">
+              {{ getCurrencySymbol() }}
+            </span>
+            <input type="number" step="any" class="form-control bg-dark text-white border-secondary font-mono"
+              placeholder="e.g. 1000" [(ngModel)]="goalForm.AutoTargetValue">
+            <span class="input-group-text bg-dark border-secondary text-secondary font-mono"
+              *ngIf="getMetricOption(goalForm.AutoMetricType).unit !== 'CURRENCY'">
+              {{ getMetricOption(goalForm.AutoMetricType).unit }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Period & Target Date -->
+      <div class="row g-2">
+        <div class="col-6">
+          <label class="form-label text-secondary small fw-bold">Tracking Period</label>
+          <select class="form-select bg-dark text-white border-secondary" [(ngModel)]="goalForm.Period">
+            <option value="Daily">Daily</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Quarterly">Quarterly</option>
+            <option value="Annual">Annual</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label text-secondary small fw-bold">Target Date</label>
+          <input type="date" class="form-control bg-dark text-white border-secondary" [(ngModel)]="goalForm.TargetDate">
+        </div>
+      </div>
+
+      <!-- Success Metrics Note -->
+      <div>
+        <label class="form-label text-secondary small fw-bold">Notes / Execution Rule (Optional)</label>
+        <input type="text" class="form-control bg-dark text-white border-secondary"
+          placeholder="e.g. Only take A+ setups during NY session" [(ngModel)]="goalForm.SuccessMetrics">
+      </div>
+
+      <!-- Description / Process Notes -->
+      <div>
+        <label class="form-label text-secondary small fw-bold">Process &amp; Strategy Description</label>
+        <textarea class="form-control bg-dark text-white border-secondary" rows="2"
+          placeholder="Outline exact rules or milestones..." [(ngModel)]="goalForm.Description"></textarea>
+      </div>
+
+      <!-- Sub-Checklist Builder -->
+      <div class="checklist-builder p-3 rounded live-meter-box">
+        <label class="form-label small fw-bold d-flex align-items-center justify-content-between mb-2">
+          <span><i class="bi bi-list-check text-info me-1"></i> Action Checklist</span>
+          <span class="text-secondary small">Optional steps</span>
+        </label>
+
+        <div class="input-group input-group-sm mb-2">
+          <input type="text" class="form-control bg-dark text-white border-secondary"
+            placeholder="Add action item..." [(ngModel)]="newChecklistText" (keyup.enter)="addChecklistItem()">
+          <button type="button" class="btn btn-outline-info" (click)="addChecklistItem()">
+            <i class="bi bi-plus-lg"></i> Add
+          </button>
+        </div>
+
+        <div *ngIf="goalForm.ChecklistItems.length === 0" class="text-secondary small text-center py-1">
+          No action items added yet.
+        </div>
+
+        <div class="d-flex flex-column gap-2" *ngIf="goalForm.ChecklistItems.length > 0">
+          <div *ngFor="let item of goalForm.ChecklistItems; let i = index"
+            class="d-flex align-items-center justify-content-between p-2 rounded bg-dark border border-secondary">
+            <span class="small text-truncate me-2">{{ item.Title }}</span>
+            <button type="button" class="btn btn-sm btn-link text-danger p-0" (click)="removeChecklistItem(i)">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual Completion Switch -->
+      <div class="form-check form-switch mt-1" *ngIf="goalForm.AutoMetricType === 'MANUAL'">
+        <input class="form-check-input" type="checkbox" id="isCompletedSwitch" [(ngModel)]="goalForm.IsCompleted">
+        <label class="form-check-label small" for="isCompletedSwitch">
+          Mark entire goal as Completed
+        </label>
+      </div>
+    </div>
+  </app-sliding-panel>
+</main>

@@ -1,0 +1,741 @@
+<app-progress *ngIf="dataLoading"></app-progress>
+
+<main id="main" class="main dashboard-shell tz-dashboard">
+
+  <!-- 1. Top Command Header -->
+  <section class="tz-topbar ftm-card">
+    <div class="tz-topbar-left">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <h4 class="m-0 fw-bold tz-page-heading">{{ 'Dashboard' | translate }}</h4>
+        <span class="tz-divider-dot" *ngIf="selectedAccount"></span>
+
+        <div *ngIf="selectedAccount" class="account-identity m-0">
+          <div *ngIf="!isEditingAccountName" class="account-name-edit">
+            <span class="account-name">{{ selectedAccount.name }}</span>
+            <button type="button" class="icon-action" (click)="startEditingAccountName()" title="Edit Account Name">
+              <i class="bi bi-pencil-square"></i>
+            </button>
+          </div>
+
+          <div *ngIf="isEditingAccountName" class="account-name-form">
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="editableAccountName"
+              (keyup.enter)="saveAccountName()">
+            <button type="button" class="icon-action success" (click)="saveAccountName()" title="Save">
+              <i class="bi bi-check-lg"></i>
+            </button>
+            <button type="button" class="icon-action danger" (click)="cancelEditingAccountName()" title="Cancel">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+
+          <span class="account-meta">{{ selectedAccount.broker }} #{{ selectedAccount.accountNumber }}</span>
+        </div>
+
+        <span *ngIf="!selectedAccount" class="tz-subtle-text small">
+          {{ 'Consolidated Portfolio' | translate }}
+        </span>
+      </div>
+
+      <div class="tz-sub-action-line">
+        <span class="tz-subtle-text">Auto-synced live metrics</span>
+        <button type="button" class="tz-link-btn"
+          (click)="selectedAccountId ? syncCurrentSelectedAccount() : loadRealDashboardData()">
+          <i class="bi bi-arrow-repeat" [class.spin]="isCloudSyncing"></i>
+          <span>{{ isCloudSyncing ? 'Syncing...' : 'Resync' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="tz-topbar-right">
+      <div class="tz-balance-pill">
+        <span class="tz-pill-lbl">Bal</span>
+        <strong class="font-mono">{{ currencySymbol }}{{ getConsolidatedBalance() | number:'1.2-2' }}</strong>
+        <span class="tz-pill-sep">|</span>
+        <span class="tz-pill-lbl">Eq</span>
+        <strong class="font-mono text-positive">{{ currencySymbol }}{{ getConsolidatedEquity() | number:'1.2-2'
+          }}</strong>
+      </div>
+
+      <select class="form-select form-select-sm account-selector tz-select" [(ngModel)]="selectedAccountId"
+        (ngModelChange)="onAccountChange($event)">
+        <option [ngValue]="0">All Accounts (Consolidated)</option>
+        <option *ngFor="let acc of accountOptions" [ngValue]="acc.id">
+          {{ acc.name }} ({{ acc.broker }})
+        </option>
+      </select>
+
+      <a routerLink="/admin/pre-market" class="tz-cta-btn">
+        <i class="bi bi-rocket-takeoff-fill"></i>
+        <span>Start my day</span>
+      </a>
+
+      <button type="button" class="dashboard-icon-button" (click)="loadRealDashboardData()" title="Refresh Dashboard">
+        <i class="bi bi-arrow-clockwise"></i>
+      </button>
+    </div>
+  </section>
+
+
+
+  <!-- 3. Top 5 Visual KPI Row (TradeZella Style) -->
+  <section class="tz-kpi-row">
+    <!-- Card 1: Net P&L -->
+    <article class="tz-kpi-card">
+      <div class="tz-kpi-top">
+        <span class="tz-kpi-title">{{ 'Net P&L' | translate }} <span class="tz-count-pill font-mono">{{ totalTrades
+            }}</span></span>
+        <span class="tz-mini-icon-box"><i class="bi bi-wallet2"></i></span>
+      </div>
+      <div class="tz-kpi-main-row">
+        <strong class="tz-kpi-big font-mono" [ngClass]="totalNetPnL >= 0 ? 'text-positive' : 'text-negative'">
+          {{ totalNetPnL >= 0 ? '+' : '-' }}{{ currencySymbol }}{{ (totalNetPnL < 0 ? -totalNetPnL : totalNetPnL) |
+            number:'1.2-2' }} </strong>
+            <span class="tz-return-tag font-mono" [ngClass]="totalPnLPercent >= 0 ? 'tag-positive' : 'tag-negative'">
+              {{ totalPnLPercent >= 0 ? '+' : '' }}{{ totalPnLPercent | number:'1.1-1' }}%
+            </span>
+      </div>
+    </article>
+
+    <!-- Card 2: Trade Win % + Arc Gauge -->
+    <article class="tz-kpi-card">
+      <div class="tz-kpi-top">
+        <span class="tz-kpi-title">{{ 'Trade win %' | translate }}</span>
+      </div>
+      <div class="tz-kpi-split">
+        <strong class="tz-kpi-big font-mono">{{ winRate | number:'1.2-2' }}%</strong>
+        <div class="tz-gauge-wrap">
+          <svg viewBox="0 0 100 56" class="tz-semi-gauge" aria-hidden="true">
+            <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#FF5D73" stroke-width="7" stroke-linecap="round"
+              opacity="0.75"></path>
+            <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#00D6A3" stroke-width="7" stroke-linecap="round"
+              [attr.stroke-dasharray]="getWinSemiDasharray()"></path>
+          </svg>
+          <div class="tz-gauge-pills font-mono">
+            <span class="pill-win">{{ winCount }}</span>
+            <span class="pill-total">{{ totalTrades }}</span>
+            <span class="pill-loss">{{ lossCount }}</span>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Card 3: Avg Win/Loss Ratio + Split Bar -->
+    <article class="tz-kpi-card">
+      <div class="tz-kpi-top">
+        <span class="tz-kpi-title">{{ 'Avg win/loss trade' | translate }}</span>
+      </div>
+      <div class="tz-kpi-split align-items-center">
+        <strong class="tz-kpi-big font-mono">{{ getAvgWinLossRatio() | number:'1.2-2' }}</strong>
+        <div class="tz-bar-compare">
+          <div class="tz-split-bar">
+            <div class="tz-split-win" [style.width.%]="getWinBarPercent()"></div>
+            <div class="tz-split-loss" [style.width.%]="100 - getWinBarPercent()"></div>
+          </div>
+          <div class="tz-split-labels font-mono">
+            <span class="text-positive">{{ currencySymbol }}{{ avgWin | number:'1.0-0' }}</span>
+            <span class="text-negative">-{{ currencySymbol }}{{ (avgLoss < 0 ? -avgLoss : avgLoss) | number:'1.0-0'
+                }}</span>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Card 4: Profit Factor + Donut Ring -->
+    <article class="tz-kpi-card">
+      <div class="tz-kpi-top">
+        <span class="tz-kpi-title">{{ 'Profit factor' | translate }}</span>
+      </div>
+      <div class="tz-kpi-split align-items-center">
+        <strong class="tz-kpi-big font-mono">{{ profitFactor | number:'1.2-2' }}</strong>
+        <svg viewBox="0 0 60 60" class="tz-pf-ring" aria-hidden="true">
+          <circle cx="30" cy="30" r="24" fill="none" stroke="#FF5D73" stroke-width="6" opacity="0.7"></circle>
+          <circle cx="30" cy="30" r="24" fill="none" stroke="#00D6A3" stroke-width="6" stroke-linecap="round"
+            transform="rotate(-90 30 30)" [attr.stroke-dasharray]="getPfRingDasharray()"></circle>
+        </svg>
+      </div>
+    </article>
+
+    <!-- Card 5: Current Streak & Consistency Rings -->
+    <article class="tz-kpi-card">
+      <div class="tz-kpi-top">
+        <span class="tz-kpi-title">{{ 'Streak & consistency' | translate }}</span>
+      </div>
+      <div class="tz-streak-dual">
+        <div class="tz-streak-item">
+          <span class="tz-streak-lbl">STREAK</span>
+          <span class="tz-streak-ring font-mono"
+            [ngClass]="currentStreak.includes('W') ? 'ring-win' : (currentStreak.includes('L') ? 'ring-loss' : 'ring-neutral')">
+            {{ currentStreak }}
+          </span>
+        </div>
+        <div class="tz-streak-item">
+          <span class="tz-streak-lbl">SCORE</span>
+          <span class="tz-streak-ring font-mono"
+            [ngClass]="consistencyScore >= 70 ? 'ring-win' : (consistencyScore >= 50 ? 'ring-neutral' : 'ring-loss')">
+            {{ consistencyScore >= 80 ? 'A+' : (consistencyScore >= 70 ? 'A' : (consistencyScore >= 50 ? 'B' : 'C')) }}
+          </span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 4. Main Asymmetric Split: Left (Cumulative P&L + Radar Score) | Right (Monthly Calendar + Weekly Totals) -->
+  <section class="tz-main-workspace">
+    <!-- Left Column -->
+    <div class="tz-left-stack">
+      <!-- Cumulative P&L Chart -->
+      <article class="dashboard-panel tz-panel">
+        <div class="tz-panel-head">
+          <div>
+            <h6 class="m-0 fw-bold">{{ 'Daily net cumulative P&L' | translate }}</h6>
+            <span class="tz-subtle-text font-mono">Peak: {{ currencySymbol }}{{ highWaterMark | number:'1.2-2' }}</span>
+          </div>
+          <span class="tz-subtle-text font-mono">{{ totalTrades }} trades</span>
+        </div>
+
+        <div *ngIf="equityCurvePolyline" class="tz-equity-wrap">
+          <div class="tz-y-axis font-mono" *ngIf="equityYLabels.length === 3">
+            <span>{{ equityYLabels[0] }}</span>
+            <span>{{ equityYLabels[1] }}</span>
+            <span>{{ equityYLabels[2] }}</span>
+          </div>
+          <div class="tz-svg-holder">
+            <svg viewBox="0 0 700 240" preserveAspectRatio="none" class="equity-chart">
+              <defs>
+                <linearGradient id="tzEquityGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" [attr.stop-color]="totalNetPnL >= 0 ? '#00D6A3' : '#FF5D73'" stop-opacity="0.35">
+                  </stop>
+                  <stop offset="100%" [attr.stop-color]="totalNetPnL >= 0 ? '#00D6A3' : '#FF5D73'" stop-opacity="0.02">
+                  </stop>
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="45" x2="700" y2="45" class="chart-grid-line"></line>
+              <line x1="0" y1="120" x2="700" y2="120" class="chart-grid-line"></line>
+              <line x1="0" y1="195" x2="700" y2="195" class="chart-grid-line"></line>
+              <polygon [attr.points]="equityCurvePolygon" fill="url(#tzEquityGrad)"></polygon>
+              <polyline [attr.points]="equityCurvePolyline" fill="none"
+                [attr.stroke]="totalNetPnL >= 0 ? '#00D6A3' : '#FF5D73'" stroke-width="2.6" stroke-linecap="round"
+                stroke-linejoin="round"></polyline>
+            </svg>
+            <div class="tz-x-axis font-mono" *ngIf="equityDateStart || equityDateEnd">
+              <span>{{ equityDateStart }}</span>
+              <span>{{ equityDateEnd }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="!equityCurvePolyline" class="empty-state compact-empty">
+          <span class="empty-state-icon"><i class="bi bi-graph-up"></i></span>
+          <strong>No equity curve yet</strong>
+          <p>Close trades or sync your broker to render the cumulative curve.</p>
+        </div>
+      </article>
+
+      <!-- Trader Score Radar Chart (Zella-style Pentagon) -->
+      <article class="dashboard-panel tz-panel">
+        <div class="tz-panel-head">
+          <div>
+            <h6 class="m-0 fw-bold">{{ 'Trader score' | translate }}</h6>
+            <span class="tz-subtle-text">Multi-factor consistency profile</span>
+          </div>
+          <span class="consistency-grade"
+            [ngClass]="consistencyScore >= 70 ? 'grade-good' : (consistencyScore >= 50 ? 'grade-average' : 'grade-low')">
+            {{ consistencyScore >= 80 ? 'A+' : (consistencyScore >= 70 ? 'A' : (consistencyScore >= 50 ? 'B' : 'C')) }}
+          </span>
+        </div>
+
+        <div class="tz-radar-box">
+          <svg viewBox="0 0 220 170" class="tz-radar-svg">
+            <!-- Web grid pentagons (outer 54, mid 36, inner 18) -->
+            <polygon points="110,32 161.4,69.3 141.7,129.7 78.3,129.7 58.6,69.3" class="radar-grid-poly"></polygon>
+            <polygon points="110,50 144.2,74.9 131.2,115.1 88.8,115.1 75.8,74.9" class="radar-grid-poly"></polygon>
+            <polygon points="110,68 127.1,80.4 120.6,100.6 99.4,100.6 92.9,80.4" class="radar-grid-poly"></polygon>
+            <!-- Axes -->
+            <line x1="110" y1="86" x2="110" y2="32" class="radar-axis-line"></line>
+            <line x1="110" y1="86" x2="161.4" y2="69.3" class="radar-axis-line"></line>
+            <line x1="110" y1="86" x2="141.7" y2="129.7" class="radar-axis-line"></line>
+            <line x1="110" y1="86" x2="78.3" y2="129.7" class="radar-axis-line"></line>
+            <line x1="110" y1="86" x2="58.6" y2="69.3" class="radar-axis-line"></line>
+            <!-- Active score polygon -->
+            <polygon [attr.points]="getRadarPolygonPoints()" class="radar-value-poly"></polygon>
+            <!-- Labels -->
+            <text x="110" y="21" text-anchor="middle" class="radar-label">Win %</text>
+            <text x="167" y="67" text-anchor="start" class="radar-label">Profit factor</text>
+            <text x="148" y="146" text-anchor="middle" class="radar-label">Avg W/L</text>
+            <text x="72" y="146" text-anchor="middle" class="radar-label">Drawdown</text>
+            <text x="52" y="67" text-anchor="end" class="radar-label">Consistency</text>
+          </svg>
+        </div>
+
+        <div class="tz-score-footer">
+          <div class="d-flex justify-content-between align-items-baseline mb-2">
+            <span class="tz-subtle-text small">Your Trader Score</span>
+            <strong class="font-mono fs-5">{{ consistencyScore }}<span class="tz-subtle-text fs-6">/100</span></strong>
+          </div>
+          <div class="tz-score-track">
+            <div class="tz-score-marker" [style.left.%]="consistencyScore"></div>
+          </div>
+          <div class="d-flex justify-content-between font-mono tz-subtle-text mt-1" style="font-size: 0.68rem;">
+            <span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Right Column: Monthly Calendar Grid + Weekly Summary Column -->
+    <article class="dashboard-panel tz-calendar-panel">
+      <div class="tz-cal-header">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <button type="button" class="tz-cal-nav-btn" (click)="changeCalendarMonth(-1)" title="Previous Month">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <input type="month" class="form-control form-control-sm tz-month-input font-mono"
+            [ngModel]="calendarMonthInputValue" (ngModelChange)="onCalendarMonthInput($event)"
+            aria-label="Select Month" title="Select Month" />
+          <button type="button" class="tz-cal-nav-btn" (click)="changeCalendarMonth(1)" title="Next Month">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+          <button type="button" class="tz-this-month-btn" (click)="resetCalendarToThisMonth()">
+            This month
+          </button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="tz-subtle-text small">{{ calendarMonthDate | date:'MMMM yyyy' }}:</span>
+          <span class="tz-month-stat-pill font-mono"
+            [ngClass]="monthlyStatsTotal > 0 ? 'tag-positive' : (monthlyStatsTotal < 0 ? 'tag-negative' : 'tz-month-days-pill')">
+            {{ formatCompactCurrency(monthlyStatsTotal) }}
+          </span>
+          <span class="tz-month-days-pill font-mono">{{ monthlyStatsDays }} days</span>
+        </div>
+      </div>
+
+      <!-- 7 Day Headers + Week Totals Header -->
+      <div class="tz-cal-grid-wrap">
+        <div class="tz-cal-weekdays">
+          <div>Sun</div>
+          <div>Mon</div>
+          <div>Tue</div>
+          <div>Wed</div>
+          <div>Thu</div>
+          <div>Fri</div>
+          <div>Sat</div>
+          <div class="tz-week-col-hd">Weekly</div>
+        </div>
+
+        <div class="tz-cal-body">
+          <div class="tz-cal-week-row" *ngFor="let wk of calendarWeeks">
+            <ng-container *ngFor="let cell of wk.days">
+              <div *ngIf="!cell.inMonth" class="tz-cal-cell is-outside"></div>
+
+              <button *ngIf="cell.inMonth" type="button" class="tz-cal-cell"
+                [ngClass]="cell.hasTrades ? (cell.netProfit > 0 ? 'day-win' : (cell.netProfit < 0 ? 'day-loss' : 'day-flat')) : 'day-empty'"
+                [disabled]="!cell.hasTrades" (click)="cell.hasTrades && filterJournalByDate(cell.rawDate)"
+                [title]="cell.hasTrades ? ('View trades for ' + cell.dateStr) : cell.dateStr">
+                <span class="tz-cell-num font-mono">{{ cell.dayNum }}</span>
+                <div *ngIf="cell.hasTrades" class="tz-cell-data">
+                  <strong class="tz-cell-pnl font-mono"
+                    [ngClass]="cell.netProfit > 0 ? 'text-positive' : (cell.netProfit < 0 ? 'text-negative' : '')">
+                    {{ formatCompactCurrency(cell.netProfit) }}
+                  </strong>
+                  <span class="tz-cell-meta">{{ cell.tradeCount }} {{ cell.tradeCount === 1 ? 'trade' : 'trades'
+                    }}</span>
+                  <span class="tz-cell-wr font-mono" *ngIf="cell.winRate !== null">{{ cell.winRate | number:'1.0-0'
+                    }}%</span>
+                </div>
+              </button>
+            </ng-container>
+
+            <!-- Right-side Weekly Summary Card -->
+            <div class="tz-week-summary-cell">
+              <span class="tz-week-label">{{ wk.label }}</span>
+              <strong class="tz-week-pnl font-mono"
+                [ngClass]="wk.netProfit > 0 ? 'text-positive' : (wk.netProfit < 0 ? 'text-negative' : 'tz-subtle-text')">
+                {{ formatCompactCurrency(wk.netProfit) }}
+              </strong>
+              <span class="tz-week-days font-mono">{{ wk.tradingDays }} {{ wk.tradingDays === 1 ? 'day' : 'days'
+                }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 4.5. Live Delta Exchange Open Positions Strip (Auto-shown whenever a trade is active) -->
+  <section *ngIf="liveDeltaPositions.length > 0" class="dashboard-panel tz-panel tz-live-strip mb-3">
+    <div class="tz-panel-head mb-2">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="live-pulse-dot" aria-hidden="true"></span>
+        <h6 class="m-0 fw-bold">Live Delta Positions</h6>
+        <span class="tz-count-pill font-mono">{{ liveDeltaPositions.length }}</span>
+        <span class="tz-return-tag font-mono" [ngClass]="totalFloatingPnL >= 0 ? 'tag-positive' : 'tag-negative'">
+          Floating: {{ totalFloatingPnL >= 0 ? '+' : '-' }}{{ currencySymbol }}{{ (totalFloatingPnL < 0 ? -totalFloatingPnL : totalFloatingPnL) | number:'1.2-2' }}
+        </span>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="tz-subtle-text font-mono">Synced {{ liveLastSyncText }}</span>
+        <button type="button" class="panel-action-button" (click)="loadLiveDeltaPositions(true)" [disabled]="livePositionsLoading">
+          <i class="bi bi-arrow-repeat" [class.spin]="livePositionsLoading"></i>
+          <span>{{ livePositionsLoading ? 'Syncing...' : 'Refresh' }}</span>
+        </button>
+        <button type="button" class="panel-action-button guardian-ai-btn" (click)="runAiPositionGuardian()" [disabled]="aiGuardianLoading">
+          <i class="bi bi-stars"></i>
+          <span>{{ aiGuardianLoading && !aiGuardianSymbol ? 'Auditing...' : 'AI Copilot' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive dashboard-table-wrap">
+      <table class="table table-theme table-hover dashboard-table mb-0 align-middle">
+        <thead>
+          <tr>
+            <th>SYMBOL</th>
+            <th>SIDE</th>
+            <th>SIZE</th>
+            <th>ENTRY</th>
+            <th>MARK</th>
+            <th>LIQ PRICE</th>
+            <th>MARGIN</th>
+            <th>UNREALIZED P&amp;L</th>
+            <th>GUARDIAN</th>
+            <th class="text-end">COPILOT</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let pos of liveDeltaPositions">
+            <td>
+              <div class="trade-symbol">{{ pos.ProductSymbol }}</div>
+              <span class="tz-subtle-text" style="font-size: 0.65rem;">{{ pos.AccountName }}</span>
+            </td>
+            <td>
+              <span class="trade-side" [ngClass]="pos.Side === 'LONG' ? 'side-buy' : 'side-sell'">{{ pos.Side }}</span>
+            </td>
+            <td class="font-mono">{{ pos.AbsSize | number:'1.0-4' }}</td>
+            <td class="font-mono">{{ pos.EntryPrice | number:'1.2-2' }}</td>
+            <td class="font-mono">{{ pos.MarkPrice | number:'1.2-2' }}</td>
+            <td class="font-mono">
+              <span *ngIf="pos.LiquidationPrice">{{ pos.LiquidationPrice | number:'1.2-2' }}</span>
+              <span *ngIf="pos.LiquidationDistancePercent !== null && pos.LiquidationDistancePercent !== undefined"
+                class="ms-1 tz-subtle-text" style="font-size: 0.66rem;">
+                ({{ pos.LiquidationDistancePercent | number:'1.1-1' }}%)
+              </span>
+              <span *ngIf="!pos.LiquidationPrice" class="tz-subtle-text">--</span>
+            </td>
+            <td class="font-mono">
+              {{ currencySymbol }}{{ pos.Margin | number:'1.2-2' }}
+              <span class="tz-subtle-text d-block" style="font-size: 0.64rem;">{{ pos.MarginUsagePercent | number:'1.1-1' }}% eq</span>
+            </td>
+            <td>
+              <strong class="font-mono" [ngClass]="pos.UnrealizedPnl >= 0 ? 'text-positive' : 'text-negative'">
+                {{ pos.UnrealizedPnl >= 0 ? '+' : '-' }}{{ currencySymbol }}{{ (pos.UnrealizedPnl < 0 ? -pos.UnrealizedPnl : pos.UnrealizedPnl) | number:'1.2-2' }}
+              </strong>
+            </td>
+            <td>
+              <span *ngIf="pos.Alerts?.length > 0" class="guardian-pill"
+                [ngClass]="getGuardianStatusClass(pos.Alerts[0].Severity)" [title]="pos.Alerts[0].Message">
+                {{ pos.Alerts[0].Title }}
+              </span>
+              <span *ngIf="!pos.Alerts || pos.Alerts.length === 0" class="guardian-pill guardian-safe">
+                Healthy
+              </span>
+            </td>
+            <td class="text-end">
+              <button type="button" class="table-action-button" (click)="runAiPositionGuardian(pos.ProductSymbol)" [disabled]="aiGuardianLoading">
+                <i class="bi bi-stars me-1"></i>{{ aiGuardianLoading && aiGuardianSymbol === pos.ProductSymbol ? '...' : 'Ask AI' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. Bottom Split: Recent Trades / Models / Live Tabs + Right Stack (Risk Breakdown + Live Position Guardian) -->
+  <section class="tz-bottom-split">
+    <!-- Left: Tabbed Recent Trades, Playbook Models & Live Positions -->
+    <article class="dashboard-panel data-panel tz-panel">
+      <div class="tz-tab-header">
+        <div class="tz-tabs">
+          <button type="button" class="tz-tab-btn" [class.active]="activeBottomTab === 'trades'"
+            (click)="activeBottomTab = 'trades'">
+            Recent trades <span class="tz-count-pill ms-1 font-mono">{{ recentTrades.length }}</span>
+          </button>
+          <button type="button" class="tz-tab-btn" [class.active]="activeBottomTab === 'models'"
+            (click)="activeBottomTab = 'models'">
+            Playbook models <span class="tz-count-pill ms-1 font-mono">{{ modelPerformanceList.length }}</span>
+          </button>
+          <button type="button" class="tz-tab-btn" [class.active]="activeBottomTab === 'live'"
+            (click)="activeBottomTab = 'live'">
+            Live positions <span class="tz-count-pill ms-1 font-mono" [class.pill-live-active]="liveDeltaPositions.length > 0">{{ liveDeltaPositions.length }}</span>
+          </button>
+        </div>
+
+        <a *ngIf="activeBottomTab === 'trades'" routerLink="/admin/trade-journal" [queryParams]="{view: 'log'}"
+          class="panel-action-button">
+          <span>View All ({{ totalTrades }})</span>
+          <i class="bi bi-arrow-up-right"></i>
+        </a>
+        <a *ngIf="activeBottomTab === 'models'" routerLink="/admin/system" class="panel-action-button">
+          <i class="bi bi-gear"></i>
+          <span>Manage Models</span>
+        </a>
+        <button *ngIf="activeBottomTab === 'live'" type="button" class="panel-action-button"
+          (click)="loadLiveDeltaPositions(true)" [disabled]="livePositionsLoading">
+          <i class="bi bi-arrow-repeat" [class.spin]="livePositionsLoading"></i>
+          <span>{{ livePositionsLoading ? 'Syncing...' : 'Sync Delta' }}</span>
+        </button>
+      </div>
+
+      <!-- Tab 1: Recent Trades -->
+      <div *ngIf="activeBottomTab === 'trades'">
+        <div *ngIf="recentTrades.length > 0" class="table-responsive dashboard-table-wrap">
+          <table class="table table-theme table-hover dashboard-table mb-0 align-middle">
+            <thead>
+              <tr>
+                <th>CLOSE TIME</th>
+                <th>SYMBOL</th>
+                <th>SIDE</th>
+                <th>LOTS</th>
+                <th>NET P&amp;L</th>
+                <th>SESSION</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let t of recentTrades">
+                <td>
+                  <span class="trade-date">{{ t.date }}</span>
+                  <span class="trade-time">{{ t.time }}</span>
+                </td>
+                <td class="trade-symbol">{{ t.symbol }}</td>
+                <td>
+                  <span class="trade-side" [ngClass]="t.type === 'BUY' ? 'side-buy' : 'side-sell'">{{ t.type }}</span>
+                </td>
+                <td class="font-mono">{{ t.lots }}</td>
+                <td>
+                  <strong class="font-mono" [ngClass]="t.pnl >= 0 ? 'text-positive' : 'text-negative'">
+                    {{ t.pnl >= 0 ? '+' : '' }}{{ currencySymbol }}{{ t.pnl | number:'1.2-2' }}
+                  </strong>
+                </td>
+                <td><span class="session-badge">{{ t.session }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div *ngIf="recentTrades.length === 0" class="empty-state compact-empty">
+          <span class="empty-state-icon"><i class="bi bi-journal-x"></i></span>
+          <strong>No recent trades</strong>
+          <p>Connect an exchange or synchronize trades to populate fills.</p>
+        </div>
+      </div>
+
+      <!-- Tab 2: Models -->
+      <div *ngIf="activeBottomTab === 'models'">
+        <div *ngIf="modelPerformanceList.length > 0" class="table-responsive dashboard-table-wrap">
+          <table class="table table-theme table-hover dashboard-table mb-0 align-middle">
+            <thead>
+              <tr>
+                <th>MODEL</th>
+                <th>TRADES</th>
+                <th>WIN %</th>
+                <th>NET P&amp;L</th>
+                <th>PF</th>
+                <th class="text-end">ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of modelPerformanceList">
+                <td class="model-name-cell">{{ m.ModelName || m.Model }}</td>
+                <td class="font-mono">{{ m.TotalTrades }}</td>
+                <td><strong [ngClass]="m.WinRate >= 50 ? 'text-positive' : 'text-warning'">{{ m.WinRate }}%</strong>
+                </td>
+                <td>
+                  <strong class="font-mono" [ngClass]="m.NetProfit >= 0 ? 'text-positive' : 'text-negative'">
+                    {{ m.NetProfit >= 0 ? '+' : '-' }}{{ currencySymbol }}{{ (m.NetProfit < 0 ? -m.NetProfit :
+                      m.NetProfit) | number:'1.2-2' }} </strong>
+                </td>
+                <td class="font-mono">{{ m.ProfitFactor | number:'1.2-2' }}</td>
+                <td class="text-end">
+                  <button type="button" class="table-action-button" (click)="filterJournalByModel(m.ModelName || m.Model)">
+                    View
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div *ngIf="modelPerformanceList.length === 0" class="empty-state compact-empty">
+          <span class="empty-state-icon"><i class="bi bi-diagram-3"></i></span>
+          <strong>No model performance yet</strong>
+          <p>Tag trades with playbook models in your Journal.</p>
+        </div>
+      </div>
+
+      <!-- Tab 3: Live Delta Positions -->
+      <div *ngIf="activeBottomTab === 'live'">
+        <div *ngIf="liveDeltaPositions.length > 0" class="table-responsive dashboard-table-wrap">
+          <table class="table table-theme table-hover dashboard-table mb-0 align-middle">
+            <thead>
+              <tr>
+                <th>SYMBOL</th>
+                <th>SIDE</th>
+                <th>SIZE</th>
+                <th>ENTRY</th>
+                <th>MARK</th>
+                <th>UNREALIZED P&amp;L</th>
+                <th>HIST WIN %</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let pos of liveDeltaPositions">
+                <td class="trade-symbol">{{ pos.ProductSymbol }}</td>
+                <td>
+                  <span class="trade-side" [ngClass]="pos.Side === 'LONG' ? 'side-buy' : 'side-sell'">{{ pos.Side }}</span>
+                </td>
+                <td class="font-mono">{{ pos.AbsSize | number:'1.0-4' }}</td>
+                <td class="font-mono">{{ pos.EntryPrice | number:'1.2-2' }}</td>
+                <td class="font-mono">{{ pos.MarkPrice | number:'1.2-2' }}</td>
+                <td>
+                  <strong class="font-mono" [ngClass]="pos.UnrealizedPnl >= 0 ? 'text-positive' : 'text-negative'">
+                    {{ pos.UnrealizedPnl >= 0 ? '+' : '-' }}{{ currencySymbol }}{{ (pos.UnrealizedPnl < 0 ? -pos.UnrealizedPnl : pos.UnrealizedPnl) | number:'1.2-2' }}
+                  </strong>
+                </td>
+                <td class="font-mono">
+                  <span *ngIf="pos.SymbolTradeCount > 0">{{ pos.SymbolWinRate | number:'1.0-0' }}% ({{ pos.SymbolTradeCount }})</span>
+                  <span *ngIf="pos.SymbolTradeCount === 0" class="tz-subtle-text">New</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div *ngIf="liveDeltaPositions.length === 0" class="empty-state compact-empty">
+          <span class="empty-state-icon"><i class="bi bi-shield-check"></i></span>
+          <strong>Flat — No active Delta Exchange positions</strong>
+          <p>Open a position on Delta Exchange and it will appear here automatically every 10–12 seconds.</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- Right Stack: Risk & Execution Breakdown + Live Position Guardian -->
+    <div class="tz-right-stack">
+      <article class="dashboard-panel analytics-panel tz-panel">
+        <div class="tz-panel-head mb-2">
+          <div>
+            <h6 class="m-0 fw-bold">{{ 'Risk & execution breakdown' | translate }}</h6>
+            <span class="tz-subtle-text">Drawdown &amp; directional stats</span>
+          </div>
+        </div>
+
+        <div class="analytics-list">
+          <div class="analytics-row">
+            <span>Starting Capital</span>
+            <strong class="font-mono">{{ currencySymbol }}{{ startingCapital | number:'1.2-2' }}</strong>
+          </div>
+          <div class="analytics-row">
+            <span>Current Equity</span>
+            <strong class="text-positive font-mono">
+              {{ currencySymbol }}{{ (selectedAccount ? selectedAccount.equity : startingCapital + totalNetPnL) |
+              number:'1.2-2' }}
+            </strong>
+          </div>
+          <div class="analytics-row">
+            <span>Max Drawdown</span>
+            <strong class="text-negative font-mono">{{ maxHistoricalDrawdown | number:'1.2-2' }}%</strong>
+          </div>
+          <div class="analytics-row">
+            <span>Daily Win Rate</span>
+            <strong class="font-mono">{{ dailyWinRate | number:'1.1-1' }}%</strong>
+          </div>
+          <div class="analytics-row">
+            <span>Best Single Trade</span>
+            <strong class="text-positive font-mono">+{{ currencySymbol }}{{ bestTrade | number:'1.2-2' }}</strong>
+          </div>
+          <div class="analytics-row" *ngIf="tradeBreakdownData">
+            <span>Long / Short Win %</span>
+            <strong class="font-mono">
+              <span class="text-info">{{ tradeBreakdownData.LongWinRate }}%</span> /
+              <span class="text-warning">{{ tradeBreakdownData.ShortWinRate }}%</span>
+            </strong>
+          </div>
+        </div>
+      </article>
+
+      <!-- Live Position Guardian (Delta Real-Time Copilot) -->
+      <article class="dashboard-panel tz-panel guardian-panel">
+        <div class="tz-panel-head mb-2">
+          <div>
+            <div class="d-flex align-items-center gap-2">
+              <h6 class="m-0 fw-bold">Live Position Guardian</h6>
+              <span class="guardian-pill font-mono"
+                [ngClass]="getGuardianStatusClass(liveGuardianSummary?.Status)">
+                {{ liveGuardianSummary?.Status || 'SAFE' }}
+              </span>
+            </div>
+            <span class="tz-subtle-text">Delta Exchange real-time copilot</span>
+          </div>
+
+          <button type="button" class="panel-action-button guardian-ai-btn"
+            (click)="runAiPositionGuardian()" [disabled]="aiGuardianLoading">
+            <i class="bi bi-stars"></i>
+            <span>{{ aiGuardianLoading ? 'Auditing...' : 'AI Audit' }}</span>
+          </button>
+        </div>
+
+        <p class="guardian-headline mb-2">
+          {{ liveGuardianSummary?.Headline || 'Monitoring connected Delta Exchange accounts every 12s.' }}
+        </p>
+
+        <div class="guardian-kpi-grid font-mono mb-2">
+          <div class="guardian-mini-stat">
+            <span>Open</span>
+            <strong>{{ liveGuardianSummary?.TotalOpenPositions ?? liveDeltaPositions.length }}</strong>
+          </div>
+          <div class="guardian-mini-stat">
+            <span>Margin</span>
+            <strong>{{ currencySymbol }}{{ (liveGuardianSummary?.TotalMarginUsed || 0) | number:'1.0-0' }}</strong>
+          </div>
+          <div class="guardian-mini-stat">
+            <span>Today PnL</span>
+            <strong [ngClass]="(liveGuardianSummary?.DailyNetExposure || 0) >= 0 ? 'text-positive' : 'text-negative'">
+              {{ (liveGuardianSummary?.DailyNetExposure || 0) >= 0 ? '+' : '-' }}{{ currencySymbol }}{{ ((liveGuardianSummary?.DailyNetExposure || 0) < 0 ? -(liveGuardianSummary?.DailyNetExposure || 0) : (liveGuardianSummary?.DailyNetExposure || 0)) | number:'1.2-2' }}
+            </strong>
+          </div>
+        </div>
+
+        <!-- Deterministic Risk Alerts -->
+        <div *ngIf="liveGuardianSummary?.Alerts?.length > 0" class="guardian-alerts-list">
+          <div *ngFor="let al of liveGuardianSummary.Alerts" class="guardian-alert-item"
+            [ngClass]="getGuardianStatusClass(al.Severity)">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <strong>{{ al.Title }}</strong>
+              <span class="font-mono" style="font-size: 0.64rem;">{{ al.Symbol || al.Severity }}</span>
+            </div>
+            <p class="m-0">{{ al.Message }}</p>
+          </div>
+        </div>
+
+        <!-- Gemini AI Copilot Verdict -->
+        <div *ngIf="aiGuardianAudit" class="guardian-ai-box mt-2">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="guardian-ai-tag"><i class="bi bi-cpu-fill me-1"></i>AI Copilot Verdict</span>
+            <button type="button" class="icon-action" (click)="aiGuardianAudit = null" title="Dismiss">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+          <p class="guardian-ai-answer mb-1">{{ aiGuardianAudit.DirectAnswer }}</p>
+          <p *ngIf="aiGuardianAudit.IdentifiedBehavioralLeak" class="guardian-ai-leak mb-1">
+            <strong>Risk Leak:</strong> {{ aiGuardianAudit.IdentifiedBehavioralLeak }}
+          </p>
+          <ul *ngIf="aiGuardianAudit.CorrectiveRecommendations?.length > 0" class="guardian-ai-rules m-0 ps-3">
+            <li *ngFor="let rec of aiGuardianAudit.CorrectiveRecommendations">{{ rec }}</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </section>
+
+</main>

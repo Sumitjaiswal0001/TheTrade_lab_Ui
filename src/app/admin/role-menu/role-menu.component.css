@@ -1,0 +1,52 @@
+.pageGroupName {
+    font-size: 1.2em;
+    font-weight: 500;
+}
+
+mat-divider {
+    margin: .6em 0 1.5em 0;
+}
+
+.menuName {
+    margin-bottom: 1em;
+}
+
+.form-check-label {
+    position: relative;
+    top: 1px;
+}
+
+.create:focus, .create:checked {
+    background-color: #198754;
+    border-color: #198754;
+    box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25);
+}
+
+.edit:focus, .edit:checked {
+    background-color: #f59e0b;
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 0.25rem rgba(245, 158, 11, 0.25);
+}
+
+.delete:focus, .delete:checked {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25);
+}
+
+.hover-shadow {
+    transition: all 0.2s ease-in-out;
+}
+
+.hover-shadow:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: rgba(13, 110, 253, 0.35) !important;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.transition-all {
+    transition: all 0.2s ease-in-out;
+}

@@ -1,0 +1,112 @@
+.panel-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 1040;
+  transition: opacity 0.3s ease;
+}
+
+.sliding-panel {
+  position: fixed;
+  top: 0;
+  right: -1050px;
+  height: 100vh;
+  background: #141A23;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: -10px 0 40px rgba(0, 0, 0, 0.65);
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  transition: right 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sliding-panel.open {
+  right: 0;
+}
+
+.panel-header {
+  background: #10151D;
+  height: 64px;
+  flex-shrink: 0;
+}
+
+.panel-icon-wrap {
+  width: 36px;
+  height: 36px;
+  background: rgba(76, 141, 255, 0.12);
+  border: 1px solid rgba(76, 141, 255, 0.25);
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.text-accent {
+  color: #4C8DFF;
+}
+
+.btn-close-panel {
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  border: none;
+  color: #9AA5B5;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-close-panel:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #F5F7FA;
+}
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #141A23;
+}
+
+.panel-footer {
+  background: #10151D;
+  height: 60px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .sliding-panel {
+    width: 100vw !important;
+  }
+}
+
+:host-context(body.theme-light) .sliding-panel,
+:host-context(body.theme-light) .panel-body,
+:host-context([data-theme="light"]) .sliding-panel,
+:host-context([data-theme="light"]) .panel-body {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #E2E8F0 !important;
+}
+
+:host-context(body.theme-light) .panel-header,
+:host-context(body.theme-light) .panel-footer,
+:host-context([data-theme="light"]) .panel-header,
+:host-context([data-theme="light"]) .panel-footer {
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+  border-color: #E2E8F0 !important;
+}
+
+:host-context(body.theme-light) .btn-close-panel,
+:host-context([data-theme="light"]) .btn-close-panel {
+  color: #475569 !important;
+}
+
+:host-context(body.theme-light) .btn-close-panel:hover,
+:host-context([data-theme="light"]) .btn-close-panel:hover {
+  background: #E2E8F0 !important;
+  color: #0F172A !important;
+}

@@ -1,0 +1,474 @@
+<!-- ======= Header (FundedTraderMarkets Midnight Quant Theme) ======= -->
+<app-progress *ngIf="dataLoading"></app-progress>
+<header id="header" class="header fixed-top d-flex align-items-center px-2 px-sm-3">
+
+  <!-- Left: Logo & Sidebar Toggle -->
+  <div class="d-flex align-items-center justify-content-between">
+    <a class="logo d-flex align-items-center gap-1 gap-sm-2" routerLink="/admin/admin-dashboard"
+      style="cursor: pointer;">
+      <div class="brand-icon-box">
+        <i class="bi bi-graph-up-arrow fs-5"></i>
+      </div>
+      <span class="brand-title">MyTrader <span class="brand-accent">Lab</span></span>
+    </a>
+    <i class="bi bi-list ftm-sidebar-toggle-btn ms-1 ms-sm-3 cursor-pointer" (click)="hideSideBar()"
+      title="Toggle Sidebar Navigation"></i>
+  </div><!-- End Logo -->
+
+  <!-- Center-Left: Functional Global Search Bar -->
+  <div class="ftm-header-search position-relative d-none d-md-flex align-items-center ms-4">
+    <i class="bi bi-search me-2 text-muted"></i>
+    <input id="ftm-global-search-input" type="text" [placeholder]="t('Search placeholder')" class="ftm-search-input"
+      [(ngModel)]="searchQuery" (input)="onSearchInput()" (keyup.enter)="onSearchEnter()" (focus)="onSearchFocus()"
+      (click)="onSearchFocus()" />
+
+
+    <!-- Search Results Dropdown -->
+    <div class="ftm-search-results-dropdown shadow-lg position-absolute top-100 start-0 w-100 mt-1"
+      *ngIf="isSearchOpen && searchResults.length > 0">
+      <div
+        class="search-category-header font-mono px-3 py-1 text-muted small border-bottom border-secondary border-opacity-25">
+        MATCHING DESTINATIONS ({{ searchResults.length }})
+      </div>
+      <div class="search-results-list" style="max-height: 280px; overflow-y: auto;">
+        <div *ngFor="let res of searchResults"
+          class="search-result-item d-flex align-items-center justify-content-between px-3 py-2 cursor-pointer font-mono"
+          (click)="selectSearchResult(res)">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi" [ngClass]="res.icon + ' text-info'"></i>
+            <span class="text-white small fw-bold">{{ res.title }}</span>
+          </div>
+          <span class="badge bg-dark border border-secondary text-muted small" style="font-size: 0.65rem;">{{
+            res.category }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Account, Language, Notifications, User Menu -->
+  <nav class="header-nav ms-auto pe-0 pe-sm-2">
+    <ul class="d-flex align-items-center gap-1 gap-sm-2 gap-md-3 m-0 p-0 list-unstyled">
+
+      <!-- Active Account Selector Pill -->
+
+      <!-- Functional Language Selector Pill -->
+      <li class="nav-item position-relative">
+        <div class="ftm-lang-pill font-mono d-flex align-items-center gap-1 cursor-pointer"
+          (click)="toggleLanguageDropdown()" title="Select Language">
+          <span class="fw-semibold">{{ currentLanguage.code }}</span>
+          <i class="bi bi-chevron-down ms-1 d-none d-sm-inline" [class.rotate-180]="isLanguageOpen"
+            style="font-size: 0.65rem;"></i>
+        </div>
+
+        <!-- Language Dropdown Menu -->
+        <div class="ftm-header-dropdown shadow-lg position-absolute end-0 mt-2" *ngIf="isLanguageOpen">
+          <div
+            class="dropdown-header px-3 py-2 border-bottom border-secondary border-opacity-25 text-muted small font-mono">
+            SELECT LANGUAGE
+          </div>
+          <div class="dropdown-list p-1">
+            <button *ngFor="let lang of availableLanguages" type="button"
+              class="dropdown-item d-flex align-items-center gap-2 px-3 py-2 rounded font-mono small text-start w-100"
+              [class.active-item]="currentLanguage.code === lang.code" (click)="setLanguage(lang)">
+              <span>{{ lang.flag }}</span>
+              <span class="text-white">{{ lang.label }}</span>
+              <span class="text-muted ms-auto">({{ lang.code }})</span>
+            </button>
+          </div>
+        </div>
+      </li>
+
+      <!-- Functional Day / Night Theme Toggler in Header -->
+      <li class="nav-item">
+        <div class="ftm-theme-pill d-flex align-items-center p-1" style="border-radius: 9999px;">
+          <button type="button" class="ftm-theme-btn" [class.active]="currentTheme === 'light'"
+            (click)="setTheme('light')" title="Day Theme (Light Mode)">
+            <i class="bi bi-sun"></i>
+          </button>
+          <button type="button" class="ftm-theme-btn" [class.active]="currentTheme === 'dark'"
+            (click)="setTheme('dark')" title="Night Theme (Midnight Quant Dark)">
+            <i class="bi bi-moon-stars-fill"></i>
+          </button>
+        </div>
+      </li>
+
+      <!-- Functional Notifications Bell with Badge -->
+      <li class="nav-item position-relative">
+        <a class="nav-link nav-icon position-relative cursor-pointer p-1" (click)="toggleNotifications()"
+          title="Trading Alerts & Risk Guard">
+          <i class="bi bi-bell text-secondary fs-5"></i>
+          <span class="ftm-notification-badge" *ngIf="unreadNotificationsCount > 0">{{ unreadNotificationsCount > 9 ?
+            '9+' : unreadNotificationsCount }}</span>
+        </a>
+
+        <!-- Notifications Dropdown Menu -->
+        <div class="ftm-notifications-dropdown shadow-lg position-absolute end-0 mt-2" *ngIf="isNotificationsOpen">
+          <div
+            class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom border-secondary border-opacity-25 font-mono">
+            <span class="fw-bold text-white small"><i class="bi bi-shield-check text-success me-1"></i> {{
+              t('Notifications') }}</span>
+            <button type="button" class="btn btn-link btn-sm text-info p-0 small text-decoration-none"
+              (click)="markAllNotificationsRead()">
+              {{ t('Mark all read') }}
+            </button>
+          </div>
+
+          <div class="notifications-scroll-list" style="max-height: 320px; overflow-y: auto;">
+            <div *ngFor="let n of notificationsList"
+              class="notification-item p-2 px-3 border-bottom border-secondary border-opacity-10 font-mono"
+              [class.unread-bg]="n.unread">
+              <div class="d-flex align-items-start gap-2">
+                <i class="bi fs-6 mt-1" [ngClass]="n.icon"></i>
+                <div class="flex-grow-1">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-white small fw-bold">{{ n.title }}</span>
+                    <span class="text-muted" style="font-size: 0.65rem;">{{ n.time }}</span>
+                  </div>
+                  <p class="text-muted small mb-0 mt-1" style="font-size: 0.73rem;">{{ n.desc }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </li>
+
+      <!-- User Profile Dropdown -->
+      <li class="nav-item dropdown pe-1 pe-sm-3">
+        <a class="nav-link nav-profile d-flex align-items-center pe-0 cursor-pointer" data-bs-toggle="dropdown">
+          <div class="user-avatar-circle" *ngIf="!Company || !Company.LogoPNG">
+            <i class="bi bi-person-fill text-info"></i>
+          </div>
+          <img *ngIf="Company && Company.LogoPNG" [src]="imageUrl + Company.LogoPNG" alt="" class="rounded-circle"
+            (error)="Company.LogoPNG = ''">
+          <div class="d-none d-md-flex flex-column text-start ps-2 font-mono" style="line-height: 1.2;">
+            <span class="ftm-user-name text-white fw-bold">{{ staffLogin.StaffName || 'Sumit kumar Jaiswal' }}</span>
+            <span class="ftm-user-email text-muted" style="font-size: 0.72rem;">{{ staffLogin.UserName ||
+              'sumitjaiswal87552@gmail.com' }}</span>
+          </div>
+          <i class="bi bi-chevron-down ms-1 ms-sm-2 text-muted" style="font-size: 0.7rem;"></i>
+        </a>
+
+        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow profile">
+          <li class="dropdown-header">
+            <h6>{{ staffLogin.StaffName || 'Sumit kumar Jaiswal' }}</h6>
+            <span class="text-muted">{{ staffLogin.UserName || 'sumitjaiswal87552@gmail.com' }}</span>
+          </li>
+          <li>
+            <hr class="dropdown-divider">
+          </li>
+          <li>
+            <a class="dropdown-item d-flex align-items-center" [routerLink]="'/admin/trading-accounts'">
+              <i class="bi bi-hdd-network"></i>
+              <span>Accounts &amp; Brokers</span>
+            </a>
+          </li>
+          <li>
+            <hr class="dropdown-divider">
+          </li>
+          <li>
+            <a class="dropdown-item d-flex align-items-center" [routerLink]="'/admin/change-password'">
+              <i class="bi bi-gear"></i>
+              <span>{{ t('Change Password') }}</span>
+            </a>
+          </li>
+          <li>
+            <hr class="dropdown-divider">
+          </li>
+          <li>
+            <a class="dropdown-item d-flex align-items-center" (click)="logOut()">
+              <i class="bi bi-box-arrow-right"></i>
+              <span>{{ t('Sign Out') }}</span>
+            </a>
+          </li>
+        </ul>
+      </li>
+
+    </ul>
+  </nav><!-- End Header Navigation -->
+
+</header><!-- End Header -->
+
+<!-- Mobile Sidebar Backdrop -->
+<div class="sidebar-backdrop" *ngIf="isMobileSidebarOpen" (click)="closeMobileSidebar()"></div>
+
+<!-- ======= Sidebar (FundedTraderMarkets Midnight Quant Theme) ======= -->
+<aside id="sidebar" class="sidebar d-flex flex-column" [class.sidebar-collapsed]="isSidebarCollapsed">
+
+  <ul class="sidebar-nav flex-grow-1" id="sidebar-nav">
+
+    <!-- 1. Dashboard -->
+    <li class="nav-item" *ngIf="hasMenuAccess('admin-dashboard')">
+      <a class="nav-link" routerLink="/admin/admin-dashboard" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('Dashboard')">
+        <i class="bi bi-grid-1x2"></i><span class="nav-text">{{ t('Dashboard') }}</span><span class="nav-tooltip">{{
+          t('Dashboard') }}</span>
+      </a>
+    </li>
+
+    <!-- 2. FTMate (AI Assistant) -->
+    <!-- <li class="nav-item">
+      <a class="nav-link cursor-pointer" (click)="openAiCoachDrawer()" [title]="t('FTMate')">
+        <i class="bi bi-robot text-info"></i><span class="nav-text">{{ t('FTMate') }}</span><span class="nav-tooltip">{{
+          t('FTMate') }}</span>
+      </a>
+    </li> -->
+
+    <!-- Section Header: TRADING -->
+    <li class="sidebar-heading mt-2"
+      *ngIf="!isSidebarCollapsed && (hasMenuAccess('trading-accounts') || hasMenuAccess('system?tab=broker-connections') || hasMenuAccess('chart-view') || hasMenuAccess('risk-manager'))">
+      {{ t('TRADING') }}</li>
+
+    <!-- Accounts & Brokers (MT5 + Delta Exchange Unified) -->
+    <li class="nav-item" *ngIf="hasMenuAccess('trading-accounts') || hasMenuAccess('system?tab=broker-connections')">
+      <a class="nav-link" routerLink="/admin/trading-accounts" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('Accounts & Brokers')">
+        <i class="bi bi-wallet2"></i><span class="nav-text">{{ t('Accounts & Brokers') }}</span><span
+          class="nav-tooltip">{{
+          t('Accounts & Brokers') }}</span>
+        <span class="badge bg-secondary ms-auto font-mono" *ngIf="!isSidebarCollapsed && tradingAccounts.length">{{
+          tradingAccounts.length }}</span>
+      </a>
+    </li>
+
+    <!-- Live Chart (Lightweight Charts + Delta Live Positions) -->
+    <li class="nav-item" *ngIf="hasMenuAccess('chart-view')">
+      <a class="nav-link" routerLink="/admin/chart-view" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('Live Chart')">
+        <i class="bi bi-graph-up-arrow text-info"></i><span class="nav-text">{{ t('Live Chart') }}</span><span
+          class="nav-tooltip">{{ t('Live Chart') }}</span>
+      </a>
+    </li>
+
+    <!-- Liquidity Strategy Builder -->
+    <li class="nav-item">
+      <a class="nav-link" routerLink="/admin/strategy-builder" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('Strategy Builder')">
+        <i class="bi bi-diagram-3 text-warning"></i><span class="nav-text">{{ t('Strategy Builder') }}</span><span
+          class="nav-tooltip">{{ t('Strategy Builder') }}</span>
+      </a>
+    </li>
+
+    <!-- AI Trader Clone Workspace -->
+    <li class="nav-item">
+      <a class="nav-link" routerLink="/admin/ai-workspace" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('AI Trader Workspace')">
+        <i class="bi bi-cpu-fill text-info"></i><span class="nav-text">{{ t('AI Trader Workspace') }}</span><span
+          class="nav-tooltip">{{ t('AI Trader Workspace') }}</span>
+      </a>
+    </li>
+
+    <!-- Risk Guard / Contracts -->
+    <li class="nav-item" *ngIf="hasMenuAccess('risk-manager')">
+      <a class="nav-link" routerLink="/admin/risk-manager" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('Contracts & Risk')">
+        <i class="bi bi-shield-check"></i><span class="nav-text">{{ t('Contracts & Risk') }}</span><span
+          class="nav-tooltip">{{ t('Contracts & Risk') }}</span>
+      </a>
+    </li>
+
+    <!-- Section Header: JOURNAL -->
+    <li class="sidebar-heading mt-2"
+      *ngIf="!isSidebarCollapsed && (hasMenuAccess('trade-journal') || hasMenuAccess('trade-journal?view=overview') || hasMenuAccess('trade-journal?view=log') || hasMenuAccess('reflections') || hasMenuAccess('reports') || hasMenuAccess('pre-market') || hasMenuAccess('study') || hasMenuAccess('goals') || hasMenuAccess('journal-analytics') || hasMenuAccess('system'))">
+      {{ t('JOURNAL') }}</li>
+
+    <!-- Overview -->
+    <li class="nav-item" *ngIf="hasMenuAccess('trade-journal?view=overview') || hasMenuAccess('trade-journal')">
+      <a class="nav-link" routerLink="/admin/trade-journal" [queryParams]="{view: 'overview'}" routerLinkActive="active"
+        [routerLinkActiveOptions]="{exact: false}" (click)="checkSideNav()" [title]="t('Overview')">
+        <i class="bi bi-calendar3"></i><span class="nav-text">{{ t('Overview') }}</span><span class="nav-tooltip">{{
+          t('Overview') }}</span>
+      </a>
+    </li>
+
+    <!-- Trade Log -->
+    <li class="nav-item" *ngIf="hasMenuAccess('trade-journal?view=log') || hasMenuAccess('trade-journal')">
+      <a class="nav-link" routerLink="/admin/trade-journal" [queryParams]="{view: 'log'}" (click)="checkSideNav()"
+        [title]="t('Trade Log')">
+        <i class="bi bi-list-ul"></i><span class="nav-text">{{ t('Trade Log') }}</span><span class="nav-tooltip">{{
+          t('Trade Log') }}</span>
+      </a>
+    </li>
+
+    <!-- Trade Notes & Reflections -->
+    <li class="nav-item" *ngIf="hasMenuAccess('reflections')">
+      <a class="nav-link" routerLink="/admin/reflections" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('Trade Notes')">
+        <i class="bi bi-chat-square-quote"></i><span class="nav-text">{{ t('Trade Notes') }}</span><span
+          class="nav-tooltip">{{ t('Trade Notes') }}</span>
+      </a>
+    </li>
+
+    <!-- Reports -->
+    <li class="nav-item" *ngIf="hasMenuAccess('reports')">
+      <a class="nav-link" routerLink="/admin/reports" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('Reports')">
+        <i class="bi bi-bar-chart-steps"></i><span class="nav-text">{{ t('Reports') }}</span><span
+          class="nav-tooltip">{{ t('Reports') }}</span>
+      </a>
+    </li>
+
+    <!-- Pre-Market Playbook -->
+    <li class="nav-item" *ngIf="hasMenuAccess('pre-market')">
+      <a class="nav-link" routerLink="/admin/pre-market" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('Pre-Market Playbook')">
+        <i class="bi bi-book text-info"></i><span class="nav-text">{{ t('Pre-Market Playbook') }}</span><span
+          class="nav-tooltip">{{ t('Pre-Market Playbook') }}</span>
+      </a>
+    </li>
+
+    <!-- Study & Case Studies -->
+    <li class="nav-item" *ngIf="hasMenuAccess('study')">
+      <a class="nav-link" routerLink="/admin/study" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('Study & Case Studies')">
+        <i class="bi bi-journal-bookmark text-success"></i><span class="nav-text">{{ t('Study & Case Studies')
+          }}</span><span class="nav-tooltip">{{ t('Study & Case Studies') }}</span>
+      </a>
+    </li>
+
+    <!-- Trading Goals -->
+    <li class="nav-item" *ngIf="hasMenuAccess('goals')">
+      <a class="nav-link" routerLink="/admin/goals" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('Trading Goals')">
+        <i class="bi bi-bullseye text-warning"></i><span class="nav-text">{{ t('Trading Goals') }}</span><span
+          class="nav-tooltip">{{ t('Trading Goals') }}</span>
+      </a>
+    </li>
+
+    <!-- Journal Analytics -->
+    <li class="nav-item" *ngIf="hasMenuAccess('journal-analytics')">
+      <a class="nav-link" routerLink="/admin/journal-analytics" routerLinkActive="active" (click)="checkSideNav()"
+        [title]="t('Journal Analytics')">
+        <i class="bi bi-graph-up text-primary"></i><span class="nav-text">{{ t('Journal Analytics') }}</span><span
+          class="nav-tooltip">{{ t('Journal Analytics') }}</span>
+      </a>
+    </li>
+
+    <!-- Trading Models & Settings -->
+    <li class="nav-item" *ngIf="hasMenuAccess('system')">
+      <a class="nav-link" routerLink="/admin/system" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}"
+        (click)="checkSideNav()" [title]="t('Trading Models & Settings')">
+        <i class="bi bi-sliders text-info"></i><span class="nav-text">{{ t('Trading Models & Settings') }}</span><span
+          class="nav-tooltip">{{ t('Trading Models & Settings') }}</span>
+      </a>
+    </li>
+
+    <!-- Section Header: ADMIN & ACCESS -->
+    <li class="sidebar-heading mt-2"
+      *ngIf="!isSidebarCollapsed && (hasMenuAccess('role') || hasMenuAccess('role-menu') || hasMenuAccess('page') || hasMenuAccess('menu') || hasMenuAccess('staff') || hasMenuAccess('staffLogin') || hasMenuAccess('page-group') || hasMenuAccess('designation') || hasMenuAccess('department') || hasMenuAccess('company') || hasMenuAccess('state') || hasMenuAccess('city') || hasMenuAccess('change-password'))">
+      {{ t('ADMIN & ACCESS') }}</li>
+
+    <!-- Roles & Responsibilities Accordion Group -->
+    <li class="nav-item"
+      *ngIf="hasMenuAccess('role') || hasMenuAccess('role-menu') || hasMenuAccess('page') || hasMenuAccess('menu') || hasMenuAccess('staff') || hasMenuAccess('staffLogin') || hasMenuAccess('page-group') || hasMenuAccess('designation') || hasMenuAccess('department') || hasMenuAccess('company') || hasMenuAccess('state') || hasMenuAccess('city') || hasMenuAccess('change-password')">
+      <a class="nav-link cursor-pointer" [class.collapsed]="!isRolesOpen" (click)="toggleRolesMenu()"
+        [title]="t('Roles & Responsibilities')">
+        <i class="bi bi-shield-lock"></i>
+        <span class="nav-text">{{ t('Roles & Responsibilities') }}</span>
+        <span class="nav-tooltip">{{ t('Roles & Responsibilities') }}</span>
+        <i class="bi bi-chevron-down ms-auto" *ngIf="!isSidebarCollapsed" [class.rotate-180]="isRolesOpen"></i>
+      </a>
+      <ul id="roles-responsibilities-nav" class="nav-content" [class.collapse]="!isRolesOpen || isSidebarCollapsed"
+        [class.show]="isRolesOpen && !isSidebarCollapsed" *ngIf="!isSidebarCollapsed">
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('page-group')">
+          <a routerLink="/admin/page-group" routerLinkActive="active" [title]="t('Manage Page Group')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage Page Group') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('page')">
+          <a routerLink="/admin/page" routerLinkActive="active" [title]="t('Manage Page')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage Page') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('role')">
+          <a routerLink="/admin/role" routerLinkActive="active" [title]="t('Manage Role')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage Role') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('menu')">
+          <a routerLink="/admin/menu" routerLinkActive="active" [title]="t('Manage Menu')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage Menu') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('role-menu')">
+          <a routerLink="/admin/role-menu" routerLinkActive="active" [title]="t('Manage Role Menu')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage Role Menu') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('staff')">
+          <a routerLink="/admin/staff" routerLinkActive="active" [title]="t('Manage Staff')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage Staff') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('staffLogin')">
+          <a routerLink="/admin/staffLogin" routerLinkActive="active" [title]="t('Manage Staff Login')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage Staff Login') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('designation')">
+          <a routerLink="/admin/designation" routerLinkActive="active" [title]="t('Manage Designation')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage Designation') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('department')">
+          <a routerLink="/admin/department" routerLinkActive="active" [title]="t('Manage Department')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage Department') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('company')">
+          <a routerLink="/admin/company" routerLinkActive="active" [title]="t('Manage Company')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage Company') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('state')">
+          <a routerLink="/admin/state" routerLinkActive="active" [title]="t('Manage State')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage State') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('city')">
+          <a routerLink="/admin/city" routerLinkActive="active" [title]="t('Manage City')">
+            <i class="bi bi-circle"></i><span>{{ t('Manage City') }}</span>
+          </a>
+        </li>
+        <li (click)="checkSideNav()" *ngIf="hasMenuAccess('change-password')">
+          <a routerLink="/admin/change-password" routerLinkActive="active" [title]="t('Change Password')">
+            <i class="bi bi-circle"></i><span>{{ t('Change Password') }}</span>
+          </a>
+        </li>
+      </ul>
+    </li>
+
+  </ul>
+
+  <!-- Sidebar Bottom Theme Toggler (Day / Night Functional Switcher) -->
+  <div class="sidebar-bottom-strip mt-auto pt-3 px-2 border-top border-secondary border-opacity-25"
+    *ngIf="!isSidebarCollapsed">
+    <div class="ftm-theme-pill d-flex align-items-center justify-content-between p-1">
+      <button type="button" class="ftm-theme-btn" [class.active]="currentTheme === 'light'" (click)="setTheme('light')"
+        title="Day Theme (Light Mode)">
+        <i class="bi bi-sun"></i>
+      </button>
+      <button type="button" class="ftm-theme-btn" [class.active]="currentTheme === 'dark'" (click)="setTheme('dark')"
+        title="Night Theme (Midnight Quant Dark)">
+        <i class="bi bi-moon-stars-fill"></i>
+      </button>
+    </div>
+  </div>
+
+</aside><!-- End Sidebar-->
+
+<!-- Mobile Sidebar Backdrop Overlay -->
+<div class="mobile-sidebar-backdrop" *ngIf="isMobileSidebarOpen" (click)="closeMobileSidebar()"></div>
+
+<router-outlet></router-outlet>
+
+<!-- Floating AI Assistant Widget ("Talk to FTMate") -->
+<button type="button" class="ftm-ask-ai-fab d-flex align-items-center gap-2 shadow-lg" *ngIf="!isAiCoachOpen"
+  (click)="openAiCoachDrawer()" [title]="t('Talk to FTMate')">
+  <div class="ftmate-avatar-small">
+    <i class="bi bi-robot text-dark fs-6"></i>
+  </div>
+  <span class="font-mono fw-bold">{{ t('Talk to FTMate') }}</span>
+</button>
+
+<!-- AI Coach Floating Drawer -->
+<app-ai-coach [isOpen]="isAiCoachOpen" (closed)="closeAiCoachDrawer()"></app-ai-coach>

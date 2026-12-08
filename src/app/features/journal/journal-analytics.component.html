@@ -1,0 +1,223 @@
+<main id="main" class="main">
+  <div class="journal-analytics-wrapper font-mono" style="background: #0B0F19; min-height: calc(100vh - 120px); color: #94A3B8;">
+    
+    <!-- High Impact Economic Calendar Warning Banner -->
+    <div *ngIf="hasEconomicWarning"
+         class="alert alert-danger d-flex align-items-center justify-content-between p-2 mb-3 shadow-lg border-danger"
+         style="background: rgba(255, 93, 115, 0.15); border-width: 1px;">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-triangle-fill fs-5 text-danger"></i>
+        <strong class="text-white small">{{ economicWarningMessage }}</strong>
+      </div>
+      <span class="badge bg-danger text-white">HIGH IMPACT EVENT IMMINENT</span>
+    </div>
+
+    <!-- Header Strip -->
+    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary flex-wrap gap-2">
+      <div>
+        <h5 class="text-white m-0 d-flex align-items-center gap-2">
+          <i class="bi bi-shield-shaded text-info"></i>
+          <span>Institutional Risk Sentinel &amp; Quant Analytics</span>
+        </h5>
+        <span class="text-muted small">Prop Firm Rule Sentinel &bull; Monte Carlo 10,000 Permutations &bull; MAE / MFE Diagnostics</span>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <!-- Account Dropdown Selector -->
+        <select class="form-select form-select-sm bg-dark text-white border-secondary font-mono"
+                style="min-width: 220px;"
+                [(ngModel)]="activeTradingAccountId"
+                (ngModelChange)="onAccountChange()">
+          <option [ngValue]="0">All Accounts (Consolidated)</option>
+          <option *ngFor="let acc of tradingAccounts" [ngValue]="acc.TradingAccountId">
+            {{ acc.AccountName }} (#{{ acc.AccountNumber }})
+          </option>
+        </select>
+
+        <!-- Pre-Trade Discipline Checklist Trigger -->
+        <button type="button"
+                class="btn btn-sm font-mono d-flex align-items-center gap-2"
+                [ngClass]="isDisciplineApproved ? 'btn-success text-dark fw-bold' : 'btn-outline-warning'"
+                (click)="openChecklistModal()">
+          <i class="bi" [ngClass]="isDisciplineApproved ? 'bi-check-circle-fill' : 'bi-shield-check'"></i>
+          <span>{{ isDisciplineApproved ? 'Pre-Trade Checklist: Approved' : 'Verify Pre-Trade Discipline' }}</span>
+        </button>
+
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadData()" title="Refresh Analytics Data">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 1: Monte Carlo Sentinel HUD Cards -->
+    <div *ngIf="monteCarloData" class="row g-2 g-md-3 mb-4">
+      <!-- Risk of Ruin -->
+      <div class="col-6 col-md-3">
+        <div class="card p-2 p-md-3 shadow-md h-100" style="background: #151C2C; border: 1px solid #1E293B;">
+          <span class="text-muted small text-uppercase fw-bold" style="font-size: 0.68rem;">Risk of Ruin (10% DD)</span>
+          <div class="fs-4 fw-bold mt-1" [ngClass]="monteCarloData.RiskOfRuinProbability < 5 ? 'text-positive' : 'text-danger'">
+            {{ monteCarloData.RiskOfRuinProbability }}%
+          </div>
+          <span class="text-muted small" style="font-size: 0.65rem;">10,000 permutations</span>
+        </div>
+      </div>
+
+      <!-- Profit Consistency Score -->
+      <div class="col-6 col-md-3">
+        <div class="card p-2 p-md-3 shadow-md h-100" style="background: #151C2C; border: 1px solid #1E293B;">
+          <span class="text-muted small text-uppercase fw-bold" style="font-size: 0.68rem;">Consistency Score</span>
+          <div class="fs-4 fw-bold mt-1" [ngClass]="monteCarloData.ProfitConsistencyScore >= 70 ? 'text-positive' : 'text-warning'">
+            {{ monteCarloData.ProfitConsistencyScore }}%
+          </div>
+          <span class="text-muted small" style="font-size: 0.65rem;">Max Day: ${{ monteCarloData.MaxSingleDayProfit | number:'1.0-0' }}</span>
+        </div>
+      </div>
+
+      <!-- Simulated Max Consecutive Losses -->
+      <div class="col-6 col-md-3">
+        <div class="card p-2 p-md-3 shadow-md h-100" style="background: #151C2C; border: 1px solid #1E293B;">
+          <span class="text-muted small text-uppercase fw-bold" style="font-size: 0.68rem;">Max Consecutive Losses</span>
+          <div class="fs-4 fw-bold mt-1 text-warning">
+            {{ monteCarloData.MaxConsecutiveLosses }} Trades
+          </div>
+          <span class="text-muted small" style="font-size: 0.65rem;">Worst drawdown run</span>
+        </div>
+      </div>
+
+      <!-- Position Sizing Variance -->
+      <div class="col-6 col-md-3">
+        <div class="card p-2 p-md-3 shadow-md h-100" style="background: #151C2C; border: 1px solid #1E293B;">
+          <span class="text-muted small text-uppercase fw-bold" style="font-size: 0.68rem;">Lot Size Variance</span>
+          <div class="fs-4 fw-bold mt-1" [ngClass]="monteCarloData.LotSizeVariance < 0.1 ? 'text-positive' : 'text-warning'">
+            {{ monteCarloData.LotSizeVariance }} &sigma;&sup2;
+          </div>
+          <span class="text-muted small" style="font-size: 0.65rem;">Sizing consistency</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Monthly PnL Calendar Heatmap -->
+    <div class="mb-4">
+      <app-pnl-calendar-heatmap [trades]="excursions"></app-pnl-calendar-heatmap>
+    </div>
+
+    <!-- Row 3: Correlation Heatmap Matrix -->
+    <div class="mb-4">
+      <app-correlation-heatmap [trades]="excursions"></app-correlation-heatmap>
+    </div>
+
+    <!-- Row 4: Trade Journal MAE / MFE Excursion Table with Mistake Tagging &amp; Screenshot Attachment -->
+    <div class="card p-3 shadow-md mb-4" style="background: #151C2C; border: 1px solid #1E293B;">
+      <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-secondary">
+        <div>
+          <strong class="text-white small"><i class="bi bi-arrows-vertical text-info me-2"></i>Trade Excursion Diagnostics &amp; Behavioral Journal</strong>
+          <div class="text-muted small">MAE / MFE metrics &bull; Institutional Session Tagging &bull; Behavioral Mistake Attribution &bull; Chart Evidence</div>
+        </div>
+        <span class="badge bg-secondary text-dark">{{ excursions.length }} Trades Analyzed</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-dark table-striped table-hover m-0 font-mono small align-middle" style="background: #0B0F19; border-color: #1E293B;">
+          <thead>
+            <tr style="background: #1E293B; color: #64748B;">
+              <th>TICKET</th>
+              <th>ASSET</th>
+              <th>TYPE</th>
+              <th>LOT</th>
+              <th>ENTRY</th>
+              <th>EXIT</th>
+              <th>NET PNL</th>
+              <th>R:R</th>
+              <th>MAE / MFE</th>
+              <th>SESSION</th>
+              <th>MISTAKE ATTRIBUTION</th>
+              <th>SCREENSHOT</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of excursions">
+              <td class="text-white">#{{ t.ticketId }}</td>
+              <td><span class="badge bg-dark border border-secondary">{{ t.symbol }}</span></td>
+              <td>
+                <span class="badge" [ngClass]="t.tradeType === 'BUY' ? 'bg-success text-dark' : 'bg-danger text-white'">
+                  {{ t.tradeType }}
+                </span>
+              </td>
+              <td>{{ t.volume }}L</td>
+              <td>{{ t.openPrice | number:'1.2-2' }}</td>
+              <td>{{ t.closePrice | number:'1.2-2' }}</td>
+              <td class="fw-bold" [ngClass]="t.netProfit >= 0 ? 'text-positive' : 'text-negative'">
+                {{ t.netProfit >= 0 ? '+' : '' }}${{ t.netProfit | number:'1.2-2' }}
+              </td>
+              <td>
+                <span class="badge" [ngClass]="t.rMultiple >= 2 ? 'bg-info text-dark' : 'bg-secondary text-white'">
+                  {{ t.rMultiple }}R
+                </span>
+              </td>
+              <td>
+                <span class="text-danger fw-semibold">{{ t.maePips }}</span> / <span class="text-positive fw-semibold">{{ t.mfePips }} pts</span>
+              </td>
+              <td>
+                <span class="badge bg-secondary text-dark">{{ t.sessionName }}</span>
+              </td>
+              <td>
+                <!-- Interactive Behavioral Mistake Selector -->
+                <select class="form-select form-select-sm font-mono py-0 px-2"
+                        style="background: #0B0F19; color: #E2E8F0; border-color: #334155; font-size: 0.75rem; width: auto;"
+                        [ngModel]="t.mistakeTag || 'None'"
+                        (ngModelChange)="onMistakeTagChanged(t, $event)">
+                  <option *ngFor="let tag of availableMistakeTags" [value]="tag">
+                    {{ tag }}
+                  </option>
+                </select>
+              </td>
+              <td>
+                <!-- Screenshot Upload & Preview Thumbnail -->
+                <div class="d-flex align-items-center gap-1">
+                  <label class="btn btn-sm btn-outline-secondary p-1 mb-0" style="cursor: pointer;" title="Attach screenshot of execution chart">
+                    <i class="bi bi-camera"></i>
+                    <input type="file" accept="image/*" class="d-none" (change)="onFileSelected($event, t)" />
+                  </label>
+                  <img *ngIf="(t).screenshotUrl"
+                       [src]="(t).screenshotUrl"
+                       alt="Trade Chart"
+                       class="rounded border border-info"
+                       style="width: 32px; height: 32px; object-fit: cover; cursor: pointer;"
+                       (click)="viewScreenshot((t).screenshotUrl)"
+                       title="Click to view full screenshot" />
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Fullscreen Screenshot Lightbox Modal -->
+    <div *ngIf="activeScreenshotModalUrl"
+         class="modal fade show d-block"
+         tabindex="-1"
+         style="background: rgba(0, 0, 0, 0.85); z-index: 1060;"
+         (click)="closeScreenshotModal()">
+      <div class="modal-dialog modal-xl modal-dialog-centered" (click)="$event.stopPropagation()">
+        <div class="modal-content shadow-lg border-0" style="background: #0B0F19; border: 1px solid #1E293B;">
+          <div class="modal-header border-secondary py-2">
+            <span class="text-white small font-mono"><i class="bi bi-image text-info me-2"></i>Trade Execution Chart Evidence</span>
+            <button type="button" class="btn-close btn-close-white" (click)="closeScreenshotModal()"></button>
+          </div>
+          <div class="modal-body p-2 text-center">
+            <img [src]="activeScreenshotModalUrl" alt="Trade Screenshot" class="img-fluid rounded shadow" style="max-height: 80vh;" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pre-Trade Discipline Checklist Modal Overlay -->
+    <app-discipline-checklist-modal
+      *ngIf="showChecklistModal"
+      (completed)="onChecklistCompleted($event)"
+      (close)="showChecklistModal = false">
+    </app-discipline-checklist-modal>
+
+  </div>
+</main>

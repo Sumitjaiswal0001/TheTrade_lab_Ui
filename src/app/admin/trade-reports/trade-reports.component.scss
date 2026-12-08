@@ -1,0 +1,442 @@
+.category-tag {
+  color: #00A881;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.page-title {
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+  color: var(--mq-text-primary, #0F172A);
+}
+
+.subtitle {
+  font-size: 0.9rem;
+  color: var(--mq-text-muted, #64748B);
+}
+
+/* FTM Select Pills */
+.ftm-pill-select {
+  background-color: var(--mq-input-bg, #FFFFFF);
+  color: var(--mq-text-primary, #0F172A);
+  border: 1px solid var(--mq-border-default, #CBD5E1);
+  border-radius: 9999px;
+  padding: 6px 32px 6px 16px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: all 0.2s ease;
+
+  &:focus, &:hover {
+    border-color: #00A881;
+    outline: none;
+  }
+}
+
+.ftm-refresh-btn {
+  background-color: var(--mq-pill-bg, #FFFFFF);
+  color: var(--mq-text-secondary, #475569);
+  border: 1px solid var(--mq-border-default, #CBD5E1);
+  border-radius: 9999px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: #00A881;
+    border-color: #00A881;
+    background-color: var(--mq-surface-overlay, #F1F5F9);
+  }
+}
+
+/* Left Sub-nav Pills */
+.ftm-nav-pill-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  @media (max-width: 767.98px) {
+    flex-direction: row;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+}
+
+.ftm-nav-pill {
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  text-align: left;
+  color: var(--mq-text-secondary, #475569);
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  cursor: pointer;
+
+  @media (max-width: 767.98px) {
+    white-space: nowrap;
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  &:hover {
+    background: var(--mq-surface-overlay, #F1F5F9);
+    color: var(--mq-text-primary, #0F172A);
+  }
+
+  &.active {
+    background: rgba(0, 168, 129, 0.12);
+    color: #008766;
+    font-weight: 600;
+  }
+}
+
+/* FTM KPI Cards */
+.ftm-kpi-card {
+  background: var(--mq-surface-elevated, #FFFFFF);
+  border: 1px solid var(--mq-border-default, #E2E8F0);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  color: var(--mq-text-primary, #0F172A);
+
+  .kpi-label {
+    font-size: 0.72rem;
+    color: var(--mq-text-muted, #64748B);
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .kpi-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 4px;
+    color: var(--mq-text-primary, #0F172A);
+  }
+
+  .kpi-subtext {
+    font-size: 0.82rem;
+    color: var(--mq-text-muted, #64748B);
+  }
+}
+
+/* FTM Table & Stats Cards */
+.ftm-table-card {
+  background: var(--mq-surface-elevated, #FFFFFF);
+  border: 1px solid var(--mq-border-default, #E2E8F0);
+  border-radius: 12px;
+  padding: 22px 24px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  color: var(--mq-text-primary, #0F172A);
+
+  .card-section-title {
+    font-size: 0.74rem;
+    color: var(--mq-text-muted, #64748B);
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--mq-border-default, #E2E8F0);
+  }
+}
+
+.ftm-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--mq-border-default, #F1F5F9);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  .stat-name {
+    color: var(--mq-text-secondary, #475569);
+    font-size: 0.88rem;
+  }
+
+  .stat-val {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--mq-text-primary, #0F172A);
+  }
+}
+
+/* Breakdown Report Table */
+.ftm-report-table {
+  background: transparent;
+
+  thead tr th {
+    background: transparent;
+    border-bottom: 1px solid var(--mq-border-default, #E2E8F0);
+    color: var(--mq-text-muted, #64748B);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 14px 12px;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--mq-border-default, #F1F5F9);
+    transition: background 0.15s ease;
+
+    &:hover {
+      background: var(--mq-surface-overlay, #F8FAFC);
+    }
+
+    td {
+      background: transparent;
+      padding: 14px 12px;
+      font-size: 0.88rem;
+      border: none;
+      color: var(--mq-text-primary, #0F172A);
+    }
+
+    .stat-row-label {
+      color: var(--mq-text-primary, #0F172A);
+      font-weight: 500;
+    }
+
+    .stat-val-cell {
+      color: var(--mq-text-primary, #0F172A);
+    }
+  }
+}
+
+/* Centered Dual-Sided Distribution Bar */
+.ftm-dual-bar-container {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 220px;
+  height: 16px;
+  margin: 0 auto;
+}
+
+.ftm-bar-half {
+  flex: 1;
+  height: 6px;
+  display: flex;
+  align-items: center;
+
+  &.loss-half {
+    justify-content: flex-end;
+  }
+
+  &.profit-half {
+    justify-content: flex-start;
+  }
+}
+
+.ftm-loss-bar {
+  height: 6px;
+  border-radius: 4px 0 0 4px;
+  background: #FF5D73;
+  transition: width 0.4s ease;
+  min-width: 0;
+}
+
+.ftm-profit-bar {
+  height: 6px;
+  border-radius: 0 4px 4px 0;
+  background: #00D6A3;
+  transition: width 0.4s ease;
+  min-width: 0;
+}
+
+.ftm-bar-center-line {
+  width: 1px;
+  height: 14px;
+  background: var(--mq-border-default, #CBD5E1);
+  margin: 0 1px;
+}
+
+/* View Switcher Pills (FundedTraderMarkets Navigation) */
+.ftm-view-switcher {
+  display: inline-flex;
+  background: var(--mq-pill-bg, #F1F5F9);
+  border: 1px solid var(--mq-border-default, #E2E8F0);
+  border-radius: 9999px;
+  padding: 3px;
+}
+
+.ftm-view-pill {
+  background: transparent;
+  border: none;
+  color: var(--mq-text-muted, #64748B);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 16px;
+  border-radius: 9999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: var(--mq-text-primary, #0F172A);
+  }
+
+  &.active {
+    background: #00A881;
+    color: #FFFFFF;
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+}
+
+.text-positive {
+  color: #00A881 !important;
+}
+
+.text-negative {
+  color: #EF4444 !important;
+}
+
+/* ==========================================================================
+   MIDNIGHT QUANT (DARK MODE) OVERRIDES
+   ========================================================================== */
+:host-context(body.theme-dark),
+:host-context([data-theme="dark"]) {
+  .category-tag {
+    color: #818CF8;
+  }
+
+  .page-title {
+    color: #F3F4F6 !important;
+  }
+
+  .ftm-kpi-card,
+  .ftm-table-card {
+    background: #0D0D0D !important;
+    border-color: #1F2430 !important;
+    color: #F3F4F6 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28) !important;
+  }
+
+  .kpi-value {
+    color: #F3F4F6 !important;
+  }
+
+  .kpi-label,
+  .card-section-title {
+    color: #9CA3AF !important;
+    border-color: #1F2430 !important;
+  }
+
+  .kpi-subtext {
+    color: #9CA3AF !important;
+  }
+
+  .stat-name {
+    color: #9CA3AF !important;
+  }
+
+  .stat-val {
+    color: #F3F4F6 !important;
+  }
+
+  .ftm-stat-row {
+    border-color: rgba(255, 255, 255, 0.05) !important;
+  }
+
+  .ftm-pill-select {
+    background-color: #12141A !important;
+    color: #F3F4F6 !important;
+    border-color: #1F2430 !important;
+  }
+
+  .ftm-refresh-btn {
+    background-color: #12141A !important;
+    color: #9CA3AF !important;
+    border-color: #1F2430 !important;
+
+    &:hover {
+      background-color: #161922 !important;
+      color: #818CF8 !important;
+      border-color: #6366F1 !important;
+    }
+  }
+
+  .ftm-nav-pill {
+    color: #9CA3AF !important;
+
+    &:hover {
+      background: #12141A !important;
+      color: #F3F4F6 !important;
+    }
+
+    &.active {
+      background: rgba(99, 102, 241, 0.16) !important;
+      color: #818CF8 !important;
+    }
+  }
+
+  .ftm-view-switcher {
+    background: #12141A !important;
+    border-color: #1F2430 !important;
+  }
+
+  .ftm-view-pill {
+    color: #9CA3AF !important;
+
+    &:hover {
+      color: #F3F4F6 !important;
+    }
+
+    &.active {
+      background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
+      color: #FFFFFF !important;
+    }
+  }
+
+  .ftm-report-table {
+    thead tr th {
+      border-color: #1F2430 !important;
+      color: #9CA3AF !important;
+    }
+
+    tbody tr {
+      border-color: rgba(255, 255, 255, 0.04) !important;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.03) !important;
+      }
+
+      td {
+        color: #F3F4F6 !important;
+      }
+
+      .stat-row-label,
+      .stat-val-cell {
+        color: #F3F4F6 !important;
+      }
+    }
+  }
+
+  .ftm-bar-center-line {
+    background: rgba(255, 255, 255, 0.2) !important;
+  }
+
+  .text-positive {
+    color: #00D6A3 !important;
+  }
+
+  .text-negative {
+    color: #FF5D73 !important;
+  }
+}

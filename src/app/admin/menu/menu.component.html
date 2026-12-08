@@ -1,0 +1,445 @@
+<app-progress *ngIf="dataLoading"></app-progress>
+
+<main id="main" class="main menu-manager-page" *ngIf="action.ResponseReceived">
+
+  <!-- Top Header Banner -->
+  <section class="mm-hero mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <nav aria-label="breadcrumb" class="mb-1">
+          <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a routerLink="/admin/admin-dashboard">{{ 'Home' | translate }}</a></li>
+            <li class="breadcrumb-item" *ngIf="action.ParentMenuTitle">{{ action.ParentMenuTitle | translate }}</li>
+            <li class="breadcrumb-item active">{{ action.MenuTitle | translate }}</li>
+          </ol>
+        </nav>
+        <div class="d-flex align-items-center gap-2">
+          <span class="mm-hero-icon">
+            <i class="bi bi-menu-button-wide"></i>
+          </span>
+          <div>
+            <h4 class="mm-title m-0 fw-bold">{{ action.MenuTitle | translate }}</h4>
+            <p class="mm-subtitle m-0">Organize navigation groups, submenus, linked pages, icons, and display order</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="mm-stat-chips d-none d-sm-flex">
+          <div class="mm-stat-chip">
+            <span class="mm-stat-label">Groups</span>
+            <strong class="font-mono">{{ totalParentMenus }}</strong>
+          </div>
+          <div class="mm-stat-chip">
+            <span class="mm-stat-label">Submenus</span>
+            <strong class="font-mono">{{ totalSubMenus }}</strong>
+          </div>
+          <div class="mm-stat-chip">
+            <span class="mm-stat-label">Total</span>
+            <strong class="font-mono text-primary">{{ totalMenusCount }}</strong>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-outline-secondary btn-sm mm-icon-btn" (click)="refreshMenus()"
+          title="Refresh Menu Tree">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+
+        <button *ngIf="action.CanCreate" type="button" class="btn btn-primary mm-primary-btn"
+          (click)="openCreateModal(null)">
+          <i class="bi bi-plus-lg me-1"></i>New Menu
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace Card -->
+  <section class="mm-panel card">
+    <!-- Toolbar -->
+    <div class="mm-toolbar">
+      <div class="mm-search-wrap">
+        <i class="bi bi-search mm-search-icon"></i>
+        <input type="text" class="form-control mm-search-input" [(ngModel)]="Search"
+          placeholder="Search menus, submenus, page names, or URLs..." />
+        <button *ngIf="Search" type="button" class="mm-search-clear" (click)="Search = ''" title="Clear search">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span *ngIf="isSearchActive" class="mm-search-hint font-mono">
+          Showing {{ filteredMenuList.length }} matching {{ filteredMenuList.length === 1 ? 'group' : 'groups' }}
+          (reordering disabled while filtering)
+        </span>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="expandAll()"
+          [disabled]="MenuList.length === 0">
+          <i class="bi bi-arrows-expand me-1"></i>Expand All
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="collapseAll()"
+          [disabled]="MenuList.length === 0">
+          <i class="bi bi-arrows-collapse me-1"></i>Collapse All
+        </button>
+      </div>
+    </div>
+
+    <!-- Menu Hierarchy List -->
+    <div class="mm-tree-container">
+
+      <!-- Empty State -->
+      <div *ngIf="filteredMenuList.length === 0" class="mm-empty-state">
+        <div class="mm-empty-icon">
+          <i class="bi" [ngClass]="isSearchActive ? 'bi-search' : 'bi-menu-button-wide'"></i>
+        </div>
+        <h6 class="fw-bold mb-1">{{ isSearchActive ? 'No matching menus found' : 'No menus configured yet' }}</h6>
+        <p class="mm-subtitle mb-3">
+          {{ isSearchActive
+            ? 'Try a different keyword or clear the search filter.'
+            : 'Create your first top-level menu group or page link to build the navigation structure.' }}
+        </p>
+        <button *ngIf="isSearchActive" type="button" class="btn btn-outline-secondary btn-sm" (click)="Search = ''">
+          Clear Search
+        </button>
+        <button *ngIf="!isSearchActive && action.CanCreate" type="button" class="btn btn-primary btn-sm"
+          (click)="openCreateModal(null)">
+          <i class="bi bi-plus-lg me-1"></i>Create First Menu
+        </button>
+      </div>
+
+      <!-- Parent Menu Cards -->
+      <div class="mm-group-list" *ngIf="filteredMenuList.length > 0">
+        <div class="mm-group-card" *ngFor="let menu of filteredMenuList; let i1 = index"
+          [class.is-inactive]="menu.Status != 1">
+
+          <!-- Parent Row -->
+          <div class="mm-parent-row" (click)="toggleExpand(menu.MenuId)">
+            <div class="mm-row-left">
+              <button type="button" class="mm-expand-btn" (click)="toggleExpand(menu.MenuId, $event)"
+                [title]="isExpanded(menu.MenuId) ? 'Collapse' : 'Expand'">
+                <i class="bi" [ngClass]="isExpanded(menu.MenuId) ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
+              </button>
+
+              <span class="mm-menu-icon-box" [class.is-folder]="!menu.PageId">
+                <i [class]="menu.MenuIcon || (menu.PageId ? 'bi bi-file-earmark-text' : 'bi bi-folder2-open')"></i>
+              </span>
+
+              <div class="mm-menu-meta">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <span class="mm-order-pill font-mono">#{{ menu.MenuNo || (i1 + 1) }}</span>
+                  <span class="mm-menu-title" [class.text-danger]="menu.Status != 1">{{ menu.MenuTitle }}</span>
+
+                  <span class="mm-status-badge" [ngClass]="menu.Status == 1 ? 'status-active' : 'status-inactive'">
+                    {{ menu.Status == 1 ? 'Active' : 'Inactive' }}
+                  </span>
+
+                  <span *ngIf="menu.MenuList?.length" class="mm-count-badge font-mono">
+                    {{ menu.MenuList.length }} {{ menu.MenuList.length === 1 ? 'submenu' : 'submenus' }}
+                  </span>
+                </div>
+
+                <div class="mm-sub-meta">
+                  <span *ngIf="menu.PageName" class="mm-page-pill">
+                    <i class="bi bi-link-45deg me-1"></i>{{ menu.PageName }}
+                    <span *ngIf="getPageUrl(menu.PageId)" class="mm-url-code font-mono">
+                      ({{ getPageUrl(menu.PageId) }})
+                    </span>
+                  </span>
+                  <span *ngIf="!menu.PageName" class="mm-folder-pill">
+                    <i class="bi bi-diagram-2 me-1"></i>Parent Group Container
+                  </span>
+                  <span *ngIf="menu.MenuIcon" class="mm-icon-code font-mono">
+                    {{ menu.MenuIcon }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Parent Actions -->
+            <div class="mm-row-actions" (click)="$event.stopPropagation()">
+              <button *ngIf="action.CanCreate" type="button" class="mm-btn-add-sub"
+                (click)="openCreateModal(menu.MenuId, $event)" title="Add Submenu under {{ menu.MenuTitle }}">
+                <i class="bi bi-plus-circle me-1"></i><span>Submenu</span>
+              </button>
+
+              <div class="mm-action-group" *ngIf="action.CanEdit || action.CanDelete">
+                <button *ngIf="action.CanEdit" type="button" class="mm-action-btn"
+                  [disabled]="i1 === 0 || isSearchActive" (click)="menuUp(menu, $event)"
+                  title="Move Up">
+                  <i class="bi bi-arrow-up"></i>
+                </button>
+                <button *ngIf="action.CanEdit" type="button" class="mm-action-btn"
+                  [disabled]="i1 === filteredMenuList.length - 1 || isSearchActive"
+                  (click)="menuDown(menu, $event)" title="Move Down">
+                  <i class="bi bi-arrow-down"></i>
+                </button>
+                <button *ngIf="action.CanEdit" type="button" class="mm-action-btn is-edit"
+                  (click)="openEditModal(menu, $event)" title="Edit Menu">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+                <button *ngIf="action.CanDelete" type="button" class="mm-action-btn is-delete"
+                  (click)="confirmDelete(menu, $event)" title="Delete Menu">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Child Submenus -->
+          <div class="mm-children-wrap" *ngIf="isExpanded(menu.MenuId)">
+            <div *ngIf="!menu.MenuList || menu.MenuList.length === 0" class="mm-no-children">
+              <span>No submenus under this group.</span>
+              <button *ngIf="action.CanCreate" type="button" class="btn btn-link btn-sm p-0 ms-2"
+                (click)="openCreateModal(menu.MenuId, $event)">
+                + Add Submenu
+              </button>
+            </div>
+
+            <div class="mm-child-list" *ngIf="menu.MenuList && menu.MenuList.length > 0">
+              <div class="mm-child-row" *ngFor="let subMenu of menu.MenuList; let i2 = index"
+                [class.is-inactive]="subMenu.Status != 1">
+                <div class="mm-row-left">
+                  <span class="mm-child-connector"></span>
+                  <span class="mm-menu-icon-box is-child">
+                    <i [class]="subMenu.MenuIcon || 'bi bi-dot'"></i>
+                  </span>
+
+                  <div class="mm-menu-meta">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <span class="mm-order-pill font-mono">#{{ subMenu.MenuNo || (i2 + 1) }}</span>
+                      <span class="mm-menu-title" [class.text-danger]="subMenu.Status != 1">{{ subMenu.MenuTitle }}</span>
+                      <span class="mm-status-badge"
+                        [ngClass]="subMenu.Status == 1 ? 'status-active' : 'status-inactive'">
+                        {{ subMenu.Status == 1 ? 'Active' : 'Inactive' }}
+                      </span>
+                    </div>
+
+                    <div class="mm-sub-meta">
+                      <span *ngIf="subMenu.PageName" class="mm-page-pill">
+                        <i class="bi bi-file-earmark-code me-1"></i>{{ subMenu.PageName }}
+                        <span *ngIf="getPageUrl(subMenu.PageId)" class="mm-url-code font-mono">
+                          ({{ getPageUrl(subMenu.PageId) }})
+                        </span>
+                      </span>
+                      <span *ngIf="!subMenu.PageName" class="mm-folder-pill">
+                        <i class="bi bi-link-45deg me-1"></i>No page linked
+                      </span>
+                      <span *ngIf="subMenu.MenuIcon" class="mm-icon-code font-mono">
+                        {{ subMenu.MenuIcon }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mm-row-actions">
+                  <div class="mm-action-group" *ngIf="action.CanEdit || action.CanDelete">
+                    <button *ngIf="action.CanEdit" type="button" class="mm-action-btn"
+                      [disabled]="i2 === 0 || isSearchActive" (click)="menuUp(subMenu, $event)"
+                      title="Move Up">
+                      <i class="bi bi-arrow-up"></i>
+                    </button>
+                    <button *ngIf="action.CanEdit" type="button" class="mm-action-btn"
+                      [disabled]="i2 === menu.MenuList.length - 1 || isSearchActive"
+                      (click)="menuDown(subMenu, $event)" title="Move Down">
+                      <i class="bi bi-arrow-down"></i>
+                    </button>
+                    <button *ngIf="action.CanEdit" type="button" class="mm-action-btn is-edit"
+                      (click)="openEditModal(subMenu, $event)" title="Edit Submenu">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                    <button *ngIf="action.CanDelete" type="button" class="mm-action-btn is-delete"
+                      (click)="confirmDelete(subMenu, $event)" title="Delete Submenu">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Add / Update Menu Modal -->
+  <div class="modal fade" *ngIf="action.CanEdit || action.CanCreate" id="menuFormModal"
+    data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="menuFormModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content mm-modal-content">
+        <div class="modal-header">
+          <div class="d-flex align-items-center gap-2">
+            <span class="mm-modal-badge">
+              <i class="bi" [ngClass]="Menu.MenuId > 0 ? 'bi-pencil-square' : 'bi-plus-circle'"></i>
+            </span>
+            <div>
+              <h5 class="modal-title m-0 fw-bold" id="menuFormModalLabel">
+                {{ Menu.MenuId > 0 ? 'Update' : 'New' }} {{ Menu.ParentMenuId ? 'Submenu' : 'Menu' }}
+              </h5>
+              <small class="mm-subtitle" *ngIf="Menu.ParentMenuId">
+                Parent: {{ getParentMenuTitle(Menu.ParentMenuId) }}
+              </small>
+            </div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+            (click)="resetForm()"></button>
+        </div>
+
+        <form #formMenu="ngForm" (ngSubmit)="saveMenu()">
+          <div class="modal-body p-4">
+            <div class="row g-3">
+
+              <!-- Parent Menu Selector -->
+              <div class="col-md-6">
+                <label class="form-label">Parent Menu (Hierarchy Level)</label>
+                <select class="form-select" name="ParentMenuId" [(ngModel)]="Menu.ParentMenuId"
+                  [disabled]="!canChangeParent">
+                  <option [ngValue]="null">Top-Level Menu (Root)</option>
+                  <option *ngFor="let p of availableParentOptions" [ngValue]="p.MenuId">
+                    {{ p.MenuTitle }}
+                  </option>
+                </select>
+                <small class="mm-field-hint" *ngIf="!canChangeParent">
+                  Locked to root because this group currently contains submenus.
+                </small>
+              </div>
+
+              <!-- Status -->
+              <div class="col-md-6">
+                <label class="form-label">Status <span class="text-danger">*</span></label>
+                <select class="form-select" #Status="ngModel" name="Status" [(ngModel)]="Menu.Status" required>
+                  <option *ngFor="let status of StatusList" [ngValue]="status.Key">{{ status.Value }}</option>
+                </select>
+                <div class="text-danger small mt-1"
+                  *ngIf="(Status.dirty || Status.touched || isSubmitted) && Status.invalid">
+                  Status is required
+                </div>
+              </div>
+
+              <!-- Menu Title -->
+              <div class="col-md-6">
+                <label class="form-label">Menu Title <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" #MenuTitle="ngModel" name="MenuTitle"
+                  [(ngModel)]="Menu.MenuTitle" placeholder="e.g. Trade Journal" required />
+                <div class="text-danger small mt-1"
+                  *ngIf="(MenuTitle.dirty || MenuTitle.touched || isSubmitted) && MenuTitle.invalid">
+                  Menu title is required
+                </div>
+              </div>
+
+              <!-- Linked Page Autocomplete -->
+              <div class="col-md-6">
+                <label class="form-label">
+                  Linked Page
+                  <span class="text-muted text-lowercase fw-normal">(optional)</span>
+                </label>
+                <div class="position-relative">
+                  <input type="text" class="form-control mm-page-input" #PageName="ngModel" name="PageName"
+                    [(ngModel)]="Menu.PageName" (ngModelChange)="onPageInputChange($event)"
+                    [matAutocomplete]="autoPageName" placeholder="Search & select page..." autocomplete="off" />
+                  <button *ngIf="Menu.PageName" type="button" class="mm-input-clear" (click)="clearSelectedPage()"
+                    title="Clear linked page">
+                    <i class="bi bi-x-circle"></i>
+                  </button>
+                  <mat-autocomplete #autoPageName="matAutocomplete"
+                    (optionSelected)="onPageSelected($event.option.id, $event.option.value)">
+                    <mat-option *ngFor="let option of filterPage" [id]="option.PageId" [value]="option.PageName">
+                      <div class="d-flex justify-content-between align-items-center w-100 gap-2">
+                        <span>{{ option.PageName }}</span>
+                        <small class="text-muted font-mono">{{ option.PageUrl }}</small>
+                      </div>
+                    </mat-option>
+                  </mat-autocomplete>
+                </div>
+                <small class="mm-field-hint" *ngIf="Menu.PageId">
+                  Linked URL: <span class="font-mono text-primary">{{ getPageUrl(Menu.PageId) }}</span>
+                </small>
+                <small class="mm-field-hint" *ngIf="Menu.ParentMenuId && !Menu.PageId">
+                  Tip: Link a Page so users can navigate to this submenu.
+                </small>
+              </div>
+
+              <!-- Menu Icon + Live Preview -->
+              <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label mb-0">Menu Icon (Bootstrap Icons class)</label>
+                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none"
+                    (click)="showIconPicker = !showIconPicker">
+                    <i class="bi bi-grid-3x3-gap me-1"></i>{{ showIconPicker ? 'Hide Icon Picker' : 'Pick an Icon' }}
+                  </button>
+                </div>
+
+                <div class="mm-icon-input-row">
+                  <div class="mm-icon-preview-box" title="Live Icon Preview">
+                    <i [class]="Menu.MenuIcon || 'bi bi-menu-button-wide'"></i>
+                  </div>
+                  <input type="text" class="form-control font-mono" #MenuIcon="ngModel" name="MenuIcon"
+                    [(ngModel)]="Menu.MenuIcon" placeholder="e.g. bi bi-grid-1x2" />
+                  <button *ngIf="Menu.MenuIcon" type="button" class="btn btn-outline-secondary btn-sm"
+                    (click)="Menu.MenuIcon = ''" title="Clear icon">
+                    Clear
+                  </button>
+                </div>
+
+                <!-- Quick Icon Picker Grid -->
+                <div class="mm-icon-picker-grid mt-2" *ngIf="showIconPicker">
+                  <button type="button" *ngFor="let opt of quickIcons" class="mm-icon-pick-btn"
+                    [class.active]="Menu.MenuIcon === opt.iconClass" (click)="selectQuickIcon(opt.iconClass)"
+                    [title]="opt.label + ' (' + opt.iconClass + ')'">
+                    <i [class]="opt.iconClass"></i>
+                    <span>{{ opt.label }}</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" (click)="resetForm()">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi me-1" [ngClass]="Menu.MenuId > 0 ? 'bi-check2-circle' : 'bi-plus-lg'"></i>
+              {{ Menu.MenuId > 0 ? 'Update Menu' : 'Create Menu' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal fade" id="menuDeleteModal" tabindex="-1" aria-labelledby="menuDeleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content mm-modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title m-0 fw-bold text-danger" id="menuDeleteModalLabel">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Menu
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+            (click)="menuToDelete = null"></button>
+        </div>
+        <div class="modal-body" *ngIf="menuToDelete">
+          <p class="mb-2">
+            Are you sure you want to delete <strong>{{ menuToDelete.MenuTitle }}</strong>?
+          </p>
+          <div *ngIf="menuToDelete.MenuList?.length > 0" class="alert alert-warning py-2 px-3 small mb-0">
+            <i class="bi bi-info-circle me-1"></i>
+            This group has <strong>{{ menuToDelete.MenuList.length }}</strong> submenu(s). Remove submenus first if deletion is blocked.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal"
+            (click)="menuToDelete = null">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" (click)="executeDeleteMenu()">
+            <i class="bi bi-trash me-1"></i>Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>

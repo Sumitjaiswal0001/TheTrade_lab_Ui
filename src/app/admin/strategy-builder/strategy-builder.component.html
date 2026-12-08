@@ -1,0 +1,557 @@
+<main id="main" class="main">
+  <div class="strategy-builder-container">
+    <!-- Top Navigation & Action Header -->
+    <div class="sb-header d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="brand-badge d-flex align-items-center justify-content-center">
+          <i class="bi bi-cpu-fill text-warning fs-4"></i>
+        </div>
+        <div>
+          <h4 class="m-0 fw-bold text-white d-flex align-items-center gap-2">
+            Liquidity Strategy Builder
+            <span class="badge bg-warning text-dark fs-8">AI Smart Money Concepts</span>
+          </h4>
+          <small class="text-muted">Design, configure and validate institutional SMC strategies with zero-lookahead
+            rules.</small>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center flex-wrap gap-2">
+        <button class="btn btn-sm btn-outline-secondary" (click)="createNewStrategy()" title="Create New Strategy">
+          <i class="bi bi-plus-lg me-1"></i> New Strategy
+        </button>
+        <button class="btn btn-sm btn-outline-info" (click)="duplicateStrategy()"
+          [disabled]="!selectedStrategy || selectedStrategy.strategyId <= 0" title="Duplicate Strategy">
+          <i class="bi bi-files me-1"></i> Duplicate
+        </button>
+        <button class="btn btn-sm"
+          [ngClass]="selectedStrategy?.status === 1 ? 'btn-outline-warning' : 'btn-outline-success'"
+          (click)="toggleActive()" [disabled]="!selectedStrategy || selectedStrategy.strategyId <= 0">
+          <i class="bi me-1" [ngClass]="selectedStrategy?.status === 1 ? 'bi-pause-fill' : 'bi-play-fill'"></i>
+          {{ selectedStrategy?.status === 1 ? 'Deactivate' : 'Activate' }}
+        </button>
+        <button class="btn btn-sm btn-primary px-3 fw-bold" (click)="saveStrategy()"
+          [disabled]="isSaving || !selectedStrategy">
+          <span *ngIf="isSaving" class="spinner-border spinner-border-sm me-1"></span>
+          <i *ngIf="!isSaving" class="bi bi-cloud-arrow-up-fill me-1"></i> Save Strategy
+        </button>
+        <button class="btn btn-sm btn-outline-danger" (click)="deleteStrategy()"
+          [disabled]="!selectedStrategy || selectedStrategy.strategyId <= 0" title="Archive Strategy">
+          <i class="bi bi-trash"></i>
+        </button>
+        <button class="btn btn-sm btn-success fw-bold" (click)="testOnChart()" [disabled]="!selectedStrategy"
+          title="Open in AI Chart Terminal">
+          <i class="bi bi-graph-up-arrow me-1"></i> Open on Chart
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <!-- Left Column: Strategy Library Navigator -->
+      <div class="col-lg-3 col-md-4">
+        <div class="card bg-dark border-secondary shadow-sm h-100">
+          <div class="card-header border-secondary bg-dark-subtle p-2">
+            <div class="input-group input-group-sm mb-2">
+              <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+              <input type="text" class="form-control bg-dark border-secondary text-white" [(ngModel)]="searchQuery"
+                placeholder="Search strategies or symbol...">
+            </div>
+            <div class="btn-group btn-group-sm w-100" role="group">
+              <button type="button" class="btn btn-sm"
+                [ngClass]="filterStatus === 'ALL' ? 'btn-secondary active' : 'btn-outline-secondary'"
+                (click)="filterStatus = 'ALL'">All</button>
+              <button type="button" class="btn btn-sm"
+                [ngClass]="filterStatus === 'ACTIVE' ? 'btn-success active' : 'btn-outline-secondary'"
+                (click)="filterStatus = 'ACTIVE'">Active</button>
+              <button type="button" class="btn btn-sm"
+                [ngClass]="filterStatus === 'INACTIVE' ? 'btn-warning active' : 'btn-outline-secondary'"
+                (click)="filterStatus = 'INACTIVE'">Draft</button>
+            </div>
+          </div>
+
+          <div class="card-body p-2 strategy-list-scroll">
+            <div *ngIf="isLoading" class="text-center py-4 text-muted">
+              <span class="spinner-border spinner-border-sm me-2"></span> Loading strategies...
+            </div>
+
+            <div *ngIf="!isLoading && filteredStrategies.length === 0" class="text-center py-4 text-muted">
+              <i class="bi bi-inbox fs-3 d-block mb-1"></i>
+              <small>No strategies found. Click "New Strategy" to create one.</small>
+            </div>
+
+            <div *ngFor="let s of filteredStrategies" class="strategy-list-item p-2 mb-2 rounded border"
+              [ngClass]="selectedStrategy?.strategyId === s.strategyId ? 'border-primary bg-primary-subtle text-white' : 'border-secondary bg-dark-subtle text-secondary'"
+              (click)="selectStrategy(s)" style="cursor: pointer;">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <strong class="text-white text-truncate me-1" style="max-width: 170px;">{{ s.name }}</strong>
+                <span class="badge" [ngClass]="s.status === 1 ? 'bg-success' : 'bg-secondary'">
+                  {{ s.status === 1 ? 'ACTIVE' : 'DRAFT' }}
+                </span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center text-muted small"
+                style="font-size: 0.75rem;">
+                <span><i class="bi bi-currency-exchange me-1"></i>{{ s.instrument }} &bull; {{ s.timeframe }}</span>
+                <span><i class="bi bi-clock-history me-1"></i>{{ s.tradeCount || 0 }} trades</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Strategy Configuration Workspace -->
+      <div class="col-lg-9 col-md-8" *ngIf="selectedStrategy">
+        <div class="card bg-dark border-secondary shadow-sm">
+          <!-- Configuration Navigation Tabs -->
+          <div class="card-header border-secondary bg-dark-subtle p-0">
+            <ul class="nav nav-tabs border-0 px-3 pt-2" role="tablist">
+              <li class="nav-item">
+                <button class="nav-link border-0 text-white"
+                  [ngClass]="{'active fw-bold text-warning': activeTab === 'market'}" (click)="activeTab = 'market'">
+                  <i class="bi bi-sliders me-1"></i> 1. Market & Timeframes
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link border-0 text-white"
+                  [ngClass]="{'active fw-bold text-warning': activeTab === 'smc'}" (click)="activeTab = 'smc'">
+                  <i class="bi bi-boxes me-1"></i> 2. Smart Money Concepts
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link border-0 text-white"
+                  [ngClass]="{'active fw-bold text-warning': activeTab === 'risk'}" (click)="activeTab = 'risk'">
+                  <i class="bi bi-shield-check me-1"></i> 3. Risk & Position Sizing
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link border-0 text-white"
+                  [ngClass]="{'active fw-bold text-warning': activeTab === 'preview'}" (click)="activeTab = 'preview'">
+                  <i class="bi bi-journal-check me-1"></i> 4. Rule Diagnostics & States
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div class="card-body p-4 text-white">
+            <!-- TAB 1: MARKET & TIMEFRAME CONFIGURATION -->
+            <div *ngIf="activeTab === 'market'" class="fade-in">
+              <h5 class="text-warning fw-bold mb-3"><i class="bi bi-globe me-2"></i>Market & Session Configuration</h5>
+
+              <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">Strategy Name</label>
+                  <input type="text" class="form-control bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.name" placeholder="e.g. London Gold Liquidity Expansion">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">Strategy Description</label>
+                  <input type="text" class="form-control bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.description"
+                    placeholder="Brief rationale and institutional premise...">
+                </div>
+              </div>
+
+              <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                  <label class="form-label small text-muted">Trading Instrument</label>
+                  <select class="form-select bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.instrument">
+                    <option *ngFor="let inst of availableInstruments" [value]="inst">{{ inst }}</option>
+                  </select>
+                </div>
+
+                <div class="col-md-3">
+                  <label class="form-label small text-muted">Primary Execution Timeframe</label>
+                  <select class="form-select bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.timeframe">
+                    <option *ngFor="let tf of availableTimeframes" [value]="tf">{{ tf }}</option>
+                  </select>
+                </div>
+
+                <div class="col-md-3">
+                  <label class="form-label small text-muted">Higher Timeframe (HTF) Confirmation</label>
+                  <select class="form-select bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.higherTimeframe">
+                    <option *ngFor="let tf of availableTimeframes" [value]="tf">{{ tf }}</option>
+                  </select>
+                </div>
+
+                <div class="col-md-3">
+                  <label class="form-label small text-muted">Lower Timeframe (LTF) Confirmation</label>
+                  <select class="form-select bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.lowerTimeframe">
+                    <option *ngFor="let tf of availableTimeframes" [value]="tf">{{ tf }}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Direction Bias</label>
+                  <select class="form-select bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.direction">
+                    <option value="BOTH">Bidirectional (BUY & SELL)</option>
+                    <option value="BUY">Long Only (BUY)</option>
+                    <option value="SELL">Short Only (SELL)</option>
+                  </select>
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Maximum Allowable Spread (Points / Pips)</label>
+                  <input type="number" class="form-control bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.maxSpread" step="0.5" min="0">
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Minimum Volatility (ATR Filter)</label>
+                  <input type="number" class="form-control bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.minVolatilityAtr" step="0.1" min="0">
+                </div>
+              </div>
+
+              <!-- Trading Sessions -->
+              <div class="p-3 rounded border border-secondary bg-dark-subtle">
+                <h6 class="text-white fw-bold mb-2"><i class="bi bi-clock me-2 text-info"></i>Active Trading Sessions
+                </h6>
+                <div class="d-flex gap-4">
+                  <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="sessionAsian"
+                      [(ngModel)]="selectedStrategy.sessions.asian">
+                    <label class="form-check-label text-white" for="sessionAsian">Asian Session (00:00 - 08:00
+                      UTC)</label>
+                  </div>
+                  <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="sessionLondon"
+                      [(ngModel)]="selectedStrategy.sessions.london">
+                    <label class="form-check-label text-white" for="sessionLondon">London Session (07:00 - 15:30
+                      UTC)</label>
+                  </div>
+                  <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="sessionNewYork"
+                      [(ngModel)]="selectedStrategy.sessions.newYork">
+                    <label class="form-check-label text-white" for="sessionNewYork">New York Session (13:00 - 21:00
+                      UTC)</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: SMART MONEY CONCEPTS RULES -->
+            <div *ngIf="activeTab === 'smc'" class="fade-in">
+              <h5 class="text-warning fw-bold mb-3"><i class="bi bi-boxes me-2"></i>Smart Money Concepts Rules</h5>
+
+              <!-- Section A: Order Blocks -->
+              <div class="card bg-dark-subtle border-secondary mb-3">
+                <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+                  <span class="fw-bold text-white"><i class="bi bi-square-fill text-primary me-2"></i>Order Blocks
+                    (OB)</span>
+                  <span class="badge bg-primary">Institutional Supply & Demand</span>
+                </div>
+                <div class="card-body">
+                  <div class="row g-3">
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Bullish Order Block</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.orderBlocks.bullishOb">
+                        <option value="MANDATORY">Mandatory</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Bearish Order Block</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.orderBlocks.bearishOb">
+                        <option value="MANDATORY">Mandatory</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small text-muted">Min Displacement (ATR)</label>
+                      <input type="number" class="form-control form-control-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.orderBlocks.minDisplacementAtr" step="0.1" min="1.0">
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small text-muted">Mitigation Mode</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.orderBlocks.mitigationMode">
+                        <option value="TOUCH">First Touch</option>
+                        <option value="50_PERCENT">50% CE (Midpoint)</option>
+                        <option value="FULL_CLOSE">Full Body Close</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small text-muted">Freshness (Bars Back)</label>
+                      <input type="number" class="form-control form-control-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.orderBlocks.freshnessBars" min="5" max="100">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section B: Fair Value Gaps -->
+              <div class="card bg-dark-subtle border-secondary mb-3">
+                <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+                  <span class="fw-bold text-white"><i class="bi bi-distribute-vertical text-warning me-2"></i>Fair Value
+                    Gaps (FVG)</span>
+                  <span class="badge bg-warning text-dark">Price Imbalance</span>
+                </div>
+                <div class="card-body">
+                  <div class="row g-3">
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Bullish FVG</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.fairValueGaps.bullishFvg">
+                        <option value="MANDATORY">Mandatory</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Bearish FVG</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.fairValueGaps.bearishFvg">
+                        <option value="MANDATORY">Mandatory</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Min Gap Size (Pips / Points)</label>
+                      <input type="number" class="form-control form-control-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.fairValueGaps.minGapPips" step="0.5" min="0">
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Fill Target % (Consequent Encroachment)</label>
+                      <input type="number" class="form-control form-control-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.fairValueGaps.fillPercentage" step="5" min="10" max="100">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section C: Liquidity & Sweeps -->
+              <div class="card bg-dark-subtle border-secondary mb-3">
+                <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+                  <span class="fw-bold text-white"><i class="bi bi-droplet-half text-info me-2"></i>Liquidity &
+                    Sweeps</span>
+                  <span class="badge bg-info text-dark">Institutional Liquidity Engine</span>
+                </div>
+                <div class="card-body">
+                  <div class="row g-3">
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Liquidity Sweep (Turtle Soup)</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.liquidity.liquiditySweep">
+                        <option value="MANDATORY">Mandatory</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Buy-Side Liquidity (BSL)</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.liquidity.buySideLiquidity">
+                        <option value="MANDATORY">Mandatory</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Sell-Side Liquidity (SSL)</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.liquidity.sellSideLiquidity">
+                        <option value="MANDATORY">Mandatory</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Equal Highs / Equal Lows (EQH/EQL)</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.liquidity.equalHighsLows">
+                        <option value="MANDATORY">Mandatory</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section D: Market Structure & Dealing Range -->
+              <div class="card bg-dark-subtle border-secondary mb-3">
+                <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+                  <span class="fw-bold text-white"><i class="bi bi-bar-chart-steps text-success me-2"></i>Market
+                    Structure</span>
+                  <span class="badge bg-success">Trend & Range Alignment</span>
+                </div>
+                <div class="card-body">
+                  <div class="row g-3">
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Change of Character (CHOCH)</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.marketStructure.choch">
+                        <option value="MANDATORY">Mandatory</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Break of Structure (BOS)</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.marketStructure.bos">
+                        <option value="MANDATORY">Mandatory</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Trend Alignment (HH/HL or LH/LL)</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.marketStructure.trendAlignment">
+                        <option value="MANDATORY">Mandatory</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small text-muted">Premium / Discount Filter</label>
+                      <select class="form-select form-select-sm bg-dark border-secondary text-white"
+                        [(ngModel)]="selectedStrategy.marketStructure.premiumDiscountZone">
+                        <option value="MANDATORY">Mandatory (Buy in Discount, Sell in Premium)</option>
+                        <option value="OPTIONAL">Optional</option>
+                        <option value="DISABLED">Disabled</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 3: RISK & MONEY MANAGEMENT -->
+            <div *ngIf="activeTab === 'risk'" class="fade-in">
+              <h5 class="text-warning fw-bold mb-3"><i class="bi bi-shield-check me-2"></i>Quantitative Risk & Position
+                Sizing</h5>
+
+              <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Stop Loss Type</label>
+                  <select class="form-select bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.risk.stopLossType">
+                    <option value="ATR_MULTIPLE">ATR Multiple (Dynamic Volatility)</option>
+                    <option value="SWING_EXTREME">Fractal Swing Extreme (High/Low)</option>
+                    <option value="ORDER_BLOCK_LEVEL">Beyond Order Block Zone</option>
+                    <option value="FIXED_PIPS">Fixed Points / Pips</option>
+                  </select>
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Stop Loss ATR Multiplier</label>
+                  <input type="number" class="form-control bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.risk.atrMultiplier" step="0.1" min="0.5">
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Target Risk-to-Reward Ratio (R:R)</label>
+                  <input type="number" class="form-control bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.risk.riskRewardRatio" step="0.5" min="1.0">
+                </div>
+              </div>
+
+              <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Risk Per Trade (% of Account Equity)</label>
+                  <input type="number" class="form-control bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.risk.riskPerTradePercent" step="0.25" min="0.1" max="10.0">
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Max Daily Loss Limit (% Hard Stop)</label>
+                  <input type="number" class="form-control bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.risk.maxDailyLossPercent" step="0.5" min="1.0" max="20.0">
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">Max Consecutive Losses before Circuit Breaker</label>
+                  <input type="number" class="form-control bg-dark border-secondary text-white"
+                    [(ngModel)]="selectedStrategy.risk.maxConsecutiveLosses" min="1" max="10">
+                </div>
+              </div>
+
+              <div class="alert alert-dark border-secondary text-white-50">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <i class="bi bi-lock-fill text-warning fs-5"></i>
+                  <strong class="text-white">Strict Read-Only Enforcement Invariant</strong>
+                </div>
+                <small>MyTradeLab operates strictly in read-only and analytical mode. Risk calculations govern simulated
+                  paper trades and alerts. Zero live broker order placement is executed.</small>
+              </div>
+            </div>
+
+            <!-- TAB 4: RULE DIAGNOSTICS & SETUP STATES -->
+            <div *ngIf="activeTab === 'preview'" class="fade-in">
+              <h5 class="text-warning fw-bold mb-3"><i class="bi bi-diagram-3 me-2"></i>Deterministic Setup States &
+                Decision Rules</h5>
+
+              <div class="row g-3 mb-4">
+                <!-- State 1 -->
+                <div class="col-md-3">
+                  <div class="p-3 rounded border border-info bg-dark-subtle text-center">
+                    <span class="badge bg-info text-dark mb-2">Stage 1</span>
+                    <h6 class="text-white fw-bold mb-1">Setup Detected</h6>
+                    <small class="text-muted d-block">Fractal Swings, Liquidity Pool or FVG identified in market
+                      history.</small>
+                  </div>
+                </div>
+
+                <!-- State 2 -->
+                <div class="col-md-3">
+                  <div class="p-3 rounded border border-primary bg-dark-subtle text-center">
+                    <span class="badge bg-primary mb-2">Stage 2</span>
+                    <h6 class="text-white fw-bold mb-1">Setup Validated</h6>
+                    <small class="text-muted d-block">Mandatory Liquidity Sweep + Order Block displacement confirmed on
+                      closed candle.</small>
+                  </div>
+                </div>
+
+                <!-- State 3 -->
+                <div class="col-md-3">
+                  <div class="p-3 rounded border border-success bg-dark-subtle text-center">
+                    <span class="badge bg-success mb-2">Stage 3</span>
+                    <h6 class="text-white fw-bold mb-1">Entry Confirmed</h6>
+                    <small class="text-muted d-block">Price reaches mitigation zone with acceptable R:R. Signal:
+                      <strong>BUY</strong> or <strong>SELL</strong>.</small>
+                  </div>
+                </div>
+
+                <!-- State 4 -->
+                <div class="col-md-3">
+                  <div class="p-3 rounded border border-danger bg-dark-subtle text-center">
+                    <span class="badge bg-danger mb-2">Stage 4</span>
+                    <h6 class="text-white fw-bold mb-1">Setup Invalidated</h6>
+                    <small class="text-muted d-block">Structure invalidated by close beyond opposing extreme. Signal
+                      reverts to <strong>WAIT</strong>.</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Wait Verdict Explainer -->
+              <div class="card bg-dark border-secondary p-3 mb-3">
+                <h6 class="text-warning fw-bold d-flex align-items-center gap-2 mb-2">
+                  <i class="bi bi-hourglass-split"></i> First-Class WAIT Decision Principle
+                </h6>
+                <p class="small text-muted m-0">
+                  In institutional quant systems, <strong>WAIT</strong> is treated as an active and critical outcome.
+                  If any mandatory condition is missing (e.g. sweep not confirmed, price in premium during buy setup, or
+                  spread exceeded),
+                  the strategy will firmly recommend <strong>WAIT</strong> with explicit reasoning.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>

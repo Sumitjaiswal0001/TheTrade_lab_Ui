@@ -1,0 +1,46 @@
+<div class="lightbox-overlay" *ngIf="isOpen" (click)="closeLightbox()">
+  <!-- Top Bar -->
+  <div class="lightbox-topbar d-flex align-items-center justify-content-between p-3" (click)="$event.stopPropagation()">
+    <div class="lightbox-title text-white font-mono small text-truncate">
+      <i class="bi bi-image text-info me-2"></i>{{ title || 'Chart Analysis / Execution View' }}
+      <span *ngIf="images.length > 1" class="text-secondary ms-2">({{ currentIndex + 1 }} of {{ images.length }})</span>
+    </div>
+    <div class="lightbox-actions d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary text-white border-0" (click)="toggleZoom($event)" title="Toggle Zoom">
+        <i class="bi" [ngClass]="isZoomed ? 'bi-zoom-out' : 'bi-zoom-in'"></i>
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-secondary text-white border-0" (click)="closeLightbox()" title="Close (Esc)">
+        <i class="bi bi-x-lg fs-5"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Image Stage -->
+  <div class="lightbox-stage d-flex align-items-center justify-content-center" [class.zoomed]="isZoomed" (click)="closeLightbox()">
+    <img 
+      [src]="currentImageUrl" 
+      alt="Screenshot View" 
+      class="lightbox-img" 
+      [class.zoomed]="isZoomed"
+      (click)="$event.stopPropagation(); isZoomed = !isZoomed"
+      title="Click image to toggle zoom">
+  </div>
+
+  <!-- Navigation Arrows -->
+  <button 
+    type="button" 
+    class="lightbox-nav-btn prev-btn" 
+    *ngIf="images.length > 1" 
+    (click)="$event.stopPropagation(); prev()" 
+    title="Previous (Left Arrow)">
+    <i class="bi bi-chevron-left fs-3 text-white"></i>
+  </button>
+  <button 
+    type="button" 
+    class="lightbox-nav-btn next-btn" 
+    *ngIf="images.length > 1" 
+    (click)="$event.stopPropagation(); next()" 
+    title="Next (Right Arrow)">
+    <i class="bi bi-chevron-right fs-3 text-white"></i>
+  </button>
+</div>

@@ -1,0 +1,254 @@
+<main id="main" class="main">
+  <!-- Header Strip -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h4 class="font-mono fw-bold text-white mb-1">
+        <i class="bi bi-mortarboard text-info me-2"></i> Chart Study & Playbook
+      </h4>
+      <p class="text-secondary small mb-0">Catalog historical chart patterns, session setups, model backtests, and market structure observations.</p>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+      <div class="d-flex align-items-center gap-2">
+        <label class="text-secondary small font-mono d-none d-sm-inline">Account:</label>
+        <select class="form-select form-select-sm bg-dark text-white border-secondary font-mono" [(ngModel)]="selectedAccountId" (change)="onAccountChange()">
+          <option *ngFor="let acc of tradingAccounts" [value]="acc.TradingAccountId">{{ acc.AccountName }}</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-sm font-mono fw-bold d-flex align-items-center gap-2" (click)="openCreatePanel()">
+        <i class="bi bi-plus-lg"></i>
+        <span>Log Study Entry</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Session Filter Strip & Search -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 p-2 bg-surface rounded border border-secondary">
+    <!-- Session Buttons -->
+    <div class="d-flex flex-wrap gap-1">
+      <button 
+        *ngFor="let s of sessionFilters"
+        type="button" 
+        class="btn btn-sm font-mono" 
+        [ngClass]="activeSessionFilter === s ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setSessionFilter(s)">
+        {{ s }}
+      </button>
+    </div>
+
+    <!-- Search Input -->
+    <div class="input-group input-group-sm" style="max-width: 260px;">
+      <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-search"></i></span>
+      <input 
+        type="text" 
+        class="form-control bg-dark text-white border-secondary font-mono" 
+        placeholder="Search study titles..." 
+        [(ngModel)]="searchQuery"
+        (keyup.enter)="loadStudyEntries()">
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="dataLoading" class="text-center py-5">
+    <div class="spinner-border text-info" role="status"></div>
+    <p class="text-secondary small mt-2 font-mono">Loading chart studies...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!dataLoading && studyEntries.length === 0" class="empty-state text-center py-5 rounded border border-secondary border-dashed p-4">
+    <i class="bi bi-diagram-3 display-4 text-secondary mb-3 d-block"></i>
+    <h5 class="text-white fw-bold">No Chart Studies in this Category</h5>
+    <p class="text-secondary small mb-3">Build an encyclopedic memory of textbook setups by capturing clean chart screenshots with annotated entry logic.</p>
+    <button type="button" class="btn btn-outline-info btn-sm font-mono" (click)="openCreatePanel()">
+      <i class="bi bi-pencil-square me-1"></i> Add First Study Entry
+    </button>
+  </div>
+
+  <!-- Study Date-Wise Compact Grid -->
+  <div *ngIf="!dataLoading && groupedStudyDates.length > 0">
+    <div *ngFor="let group of groupedStudyDates" class="mb-4">
+      <!-- Date Group Header -->
+      <div class="d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom border-secondary">
+        <div class="d-flex align-items-center gap-2 font-mono">
+          <i class="bi bi-calendar3 text-info"></i>
+          <span class="fw-bold text-white small">{{ group.dateKey !== 'Unknown' ? (group.dateKey | date:'fullDate') : 'Undated' }}</span>
+        </div>
+        <span class="badge bg-dark border border-secondary text-secondary font-mono" style="font-size: 0.7rem;">
+          {{ group.entries.length }} {{ group.entries.length === 1 ? 'Study' : 'Studies' }}
+        </span>
+      </div>
+
+      <div class="row g-2">
+        <div *ngFor="let entry of group.entries" class="col-xl-3 col-lg-4 col-md-4 col-sm-6">
+          <div class="study-card study-card-compact rounded border border-secondary bg-surface h-100 d-flex flex-column overflow-hidden transition-all cursor-pointer"
+               (click)="openDetailModal(entry)">
+            <!-- Compact Card Screenshot -->
+            <div class="study-img-wrap-compact position-relative" *ngIf="entry.ChartScreenshotUrl">
+              <img [src]="resolveImageUrl(entry.ChartScreenshotUrl)" alt="Chart Study" class="study-img">
+              <span class="badge bg-dark border border-secondary position-absolute top-1 start-1 font-mono" style="font-size: 0.62rem;">
+                {{ formatSessionLabel(entry.SessionType) | uppercase }}
+              </span>
+              <div class="zoom-hover-overlay d-flex align-items-center justify-content-center">
+                <span class="badge bg-dark bg-opacity-75 text-white font-mono" style="font-size: 0.68rem;">
+                  <i class="bi bi-eye me-1"></i>View Details
+                </span>
+              </div>
+            </div>
+            <div *ngIf="!entry.ChartScreenshotUrl" class="no-img-placeholder p-3 text-center bg-dark text-secondary font-mono small border-bottom border-secondary" style="height: 108px; display: flex; align-items: center; justify-content: center;">
+              <span><i class="bi bi-image me-1"></i> No Chart</span>
+            </div>
+
+            <!-- Compact Card Content -->
+            <div class="p-2 d-flex flex-column flex-grow-1 justify-content-between">
+              <div>
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                  <span class="badge bg-dark border border-secondary text-info font-mono" style="font-size: 0.65rem;">
+                    {{ formatSessionLabel(entry.SessionType) }}
+                  </span>
+                  <span class="text-secondary font-mono" style="font-size: 0.68rem;">{{ entry.EntryDate | date:'MMM d, y' }}</span>
+                </div>
+                <h6 class="text-white font-mono fw-bold mb-1 text-truncate" style="font-size: 0.82rem;" [title]="entry.Title">
+                  {{ entry.Title }}
+                </h6>
+                <p class="text-secondary small study-desc-clamp mb-2" style="font-size: 0.74rem;" *ngIf="entry.Description">
+                  {{ entry.Description }}
+                </p>
+              </div>
+
+              <!-- Compact Card Actions -->
+              <div class="d-flex align-items-center justify-content-between pt-1 border-top border-secondary">
+                <span class="text-info font-mono" style="font-size: 0.68rem;">
+                  <i class="bi bi-box-arrow-up-right me-1"></i>Open
+                </span>
+                <div class="d-flex gap-1 ms-auto">
+                  <button type="button" class="btn btn-outline-secondary btn-xs px-2 py-0 text-white" (click)="$event.stopPropagation(); openEditPanel(entry)" title="Edit">
+                    <i class="bi bi-pencil" style="font-size: 0.72rem;"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-danger btn-xs px-2 py-0" (click)="$event.stopPropagation(); deleteStudyEntry(entry)" title="Delete">
+                    <i class="bi bi-trash" style="font-size: 0.72rem;"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Study Details Modal -->
+  <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.72); z-index: 10500;" *ngIf="isDetailModalOpen && selectedStudyDetail" (click)="closeDetailModal()">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable font-mono" (click)="$event.stopPropagation()">
+      <div class="modal-content bg-surface border border-secondary text-white shadow-lg">
+        <div class="modal-header border-secondary py-2 px-3 d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center gap-2 text-truncate pe-2">
+            <span class="badge bg-info text-dark fw-bold">{{ formatSessionLabel(selectedStudyDetail.SessionType) }}</span>
+            <h6 class="modal-title fw-bold text-white mb-0 text-truncate">{{ selectedStudyDetail.Title }}</h6>
+          </div>
+          <button type="button" class="btn-close btn-close-white" (click)="closeDetailModal()" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body p-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom border-secondary small text-secondary">
+            <span><i class="bi bi-calendar3 text-info me-1"></i> {{ selectedStudyDetail.EntryDate | date:'fullDate' }}</span>
+            <span *ngIf="selectedStudyDetail.AccountName"><i class="bi bi-wallet2 text-warning me-1"></i> {{ selectedStudyDetail.AccountName }}</span>
+          </div>
+
+          <div *ngIf="selectedStudyDetail.ChartScreenshotUrl" class="mb-3 position-relative rounded border border-secondary overflow-hidden bg-dark text-center cursor-pointer" (click)="openLightbox(selectedStudyDetail)">
+            <img [src]="resolveImageUrl(selectedStudyDetail.ChartScreenshotUrl)" alt="Chart Study" class="img-fluid" style="max-height: 420px; object-fit: contain; width: 100%;">
+            <div class="p-2 border-top border-secondary d-flex justify-content-end">
+              <button type="button" class="btn btn-sm btn-outline-info font-mono" (click)="$event.stopPropagation(); openLightbox(selectedStudyDetail)">
+                <i class="bi bi-arrows-fullscreen me-1"></i> View Fullscreen
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <span class="text-secondary small text-uppercase fw-bold d-block mb-1">Setup Annotations &amp; Confluences</span>
+            <div class="p-3 rounded bg-dark border border-secondary small whitespace-pre text-white" style="line-height: 1.55;">
+              {{ selectedStudyDetail.Description || 'No annotations recorded for this study.' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer border-secondary py-2 px-3 d-flex justify-content-between">
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary text-white" (click)="openEditPanel(selectedStudyDetail); closeDetailModal();">
+              <i class="bi bi-pencil me-1"></i> Edit
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="deleteStudyEntry(selectedStudyDetail); closeDetailModal();">
+              <i class="bi bi-trash me-1"></i> Delete
+            </button>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" (click)="closeDetailModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- Sliding Panel for Creating/Editing Study Entry -->
+<app-sliding-panel
+  [isOpen]="isPanelOpen"
+  [title]="editingStudy.StudyEntryId > 0 ? 'Edit Study Entry' : 'Log Chart Study'"
+  [subtitle]="editingStudy.SessionType + ' Setup'"
+  icon="bi-mortarboard"
+  width="540px"
+  [isSubmitting]="isSubmitting"
+  (close)="closePanel()"
+  (save)="saveStudyEntry()">
+
+  <div class="d-flex flex-column gap-3 font-mono">
+    <!-- Date & Session Row -->
+    <div class="row g-2">
+      <div class="col-6">
+        <label class="form-label text-secondary small mb-1">Observation Date <span class="text-danger">*</span></label>
+        <input type="date" class="form-control form-control-sm bg-dark text-white border-secondary font-mono" [(ngModel)]="editingStudy.EntryDate">
+      </div>
+      <div class="col-6">
+        <label class="form-label text-secondary small mb-1">Session <span class="text-danger">*</span></label>
+        <select class="form-select form-select-sm bg-dark text-white border-secondary font-mono" [(ngModel)]="editingStudy.SessionType">
+          <option value="New York">New York Session</option>
+          <option value="London">London Session</option>
+          <option value="Asia">Asia Session</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Title -->
+    <div>
+      <label class="form-label text-secondary small mb-1">Study Title / Setup Name <span class="text-danger">*</span></label>
+      <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary font-mono" placeholder="E.g., Textbook Judas Swing on NQ London Open" [(ngModel)]="editingStudy.Title">
+    </div>
+
+    <!-- Description -->
+    <div>
+      <label class="form-label text-secondary small mb-1">Setup Annotations & Confluences</label>
+      <textarea 
+        class="form-control form-control-sm bg-dark text-white border-secondary font-mono" 
+        rows="5" 
+        [(ngModel)]="editingStudy.Description"
+        placeholder="Detail the liquidity draw, HTF displacement, FVG retest, stop placement, and trade management rules...">
+      </textarea>
+    </div>
+
+    <!-- Screenshot Upload -->
+    <div>
+      <label class="form-label text-secondary small mb-1">Chart Screenshot Attachment</label>
+      <input type="file" accept="image/*" class="form-control form-control-sm bg-dark text-white border-secondary" (change)="onChartFileSelected($event)">
+      <div *ngIf="editingStudy.ChartScreenshotUrl" class="mt-2 text-center p-1 bg-dark rounded border border-secondary">
+        <img [src]="resolveImageUrl(editingStudy.ChartScreenshotUrl)" class="img-fluid rounded" style="max-height: 160px;">
+      </div>
+    </div>
+  </div>
+</app-sliding-panel>
+
+<!-- Reusable Lightbox -->
+<app-image-lightbox
+  [isOpen]="isLightboxOpen"
+  [images]="lightboxImages"
+  [currentIndex]="0"
+  [title]="lightboxTitle"
+  (close)="closeLightbox()">
+</app-image-lightbox>
+</main>

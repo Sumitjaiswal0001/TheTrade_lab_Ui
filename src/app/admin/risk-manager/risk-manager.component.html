@@ -1,0 +1,160 @@
+<main id="main" class="main">
+  <div class="pagetitle d-flex justify-content-between align-items-center">
+    <div>
+      <h1>Funded Account Risk Manager</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a routerLink="/admin/admin-dashboard">Home</a></li>
+          <li class="breadcrumb-item">Trading Lab</li>
+          <li class="breadcrumb-item active">Risk Manager</li>
+        </ol>
+      </nav>
+    </div>
+    <button class="btn btn-primary" (click)="openNewRuleModal()">
+      <i class="bi bi-shield-plus me-1"></i> Add Account Rule
+    </button>
+  </div>
+
+  <section class="section">
+    <!-- Active Rules Cards -->
+    <div class="row g-3">
+      <div class="col-md-6" *ngFor="let r of AccountRuleList">
+        <div class="card h-100" [ngClass]="{'border-danger border-2': r.IsDailyDrawdownBreached || r.IsOverallDrawdownBreached}">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <h5 class="fw-bold m-0" style="font-size: 0.95rem;">{{ r.AccountName }}</h5>
+                <small class="text-muted font-mono">#{{ r.AccountNumber }} ({{ r.Currency }})</small>
+              </div>
+              <span class="badge" [ngClass]="(r.IsDailyDrawdownBreached || r.IsOverallDrawdownBreached) ? 'badge-critical' : 'badge-positive'">
+                {{ (r.IsDailyDrawdownBreached || r.IsOverallDrawdownBreached) ? 'CRITICAL: RULE BREACHED' : 'SAFE / IN COMPLIANCE' }}
+              </span>
+            </div>
+
+            <!-- Warning Banner if Breached -->
+            <div class="alert alert-danger py-2 small mb-3" *ngIf="r.IsDailyDrawdownBreached || r.IsOverallDrawdownBreached">
+              <i class="bi bi-exclamation-triangle-fill me-1"></i>
+              <strong>WARNING:</strong> Maximum Drawdown Threshold Reached! Stop trading on this account immediately to prevent account termination.
+            </div>
+
+            <div class="row g-2 text-center my-2 font-mono">
+              <div class="col-4 p-2 rounded" style="background: var(--mq-surface-elevated); border: 1px solid var(--mq-border-default);">
+                <small class="text-muted d-block font-sans">Starting Balance</small>
+                <strong>${{ r.InitialBalance | number:'1.2-2' }}</strong>
+              </div>
+              <div class="col-4 p-2 rounded" style="background: var(--mq-surface-elevated); border: 1px solid var(--mq-border-default);">
+                <small class="text-muted d-block font-sans">Current Equity</small>
+                <strong class="text-positive">${{ r.CurrentEquity | number:'1.2-2' }}</strong>
+              </div>
+              <div class="col-4 p-2 rounded" style="background: var(--mq-surface-elevated); border: 1px solid var(--mq-border-default);">
+                <small class="text-muted d-block font-sans">Daily Baseline</small>
+                <strong>${{ r.DailyStartingEquity | number:'1.2-2' }}</strong>
+              </div>
+            </div>
+
+            <!-- Progress Bars -->
+            <div class="mb-3 mt-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Daily Drawdown (Max: {{ r.MaxDailyLossPercent }}%)</span>
+                <strong [ngClass]="r.IsDailyDrawdownBreached ? 'text-danger' : 'text-white'">
+                  {{ r.CurrentDailyDrawdown }}%
+                </strong>
+              </div>
+              <div class="progress" style="height: 10px;">
+                <div class="progress-bar" [ngClass]="r.IsDailyDrawdownBreached ? 'bg-danger' : (r.CurrentDailyDrawdown >= r.MaxDailyLossPercent * 0.7 ? 'bg-warning' : 'bg-primary')"
+                     role="progressbar" [style.width.%]="(r.CurrentDailyDrawdown / (r.MaxDailyLossPercent || 1)) * 100"></div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Overall Drawdown (Max: {{ r.MaxOverallDrawdownPercent }}%)</span>
+                <strong [ngClass]="r.IsOverallDrawdownBreached ? 'text-danger' : 'text-white'">
+                  {{ r.CurrentOverallDrawdown }}%
+                </strong>
+              </div>
+              <div class="progress" style="height: 10px;">
+                <div class="progress-bar" [ngClass]="r.IsOverallDrawdownBreached ? 'bg-danger' : (r.CurrentOverallDrawdown >= r.MaxOverallDrawdownPercent * 0.7 ? 'bg-warning' : 'bg-success')"
+                     role="progressbar" [style.width.%]="(r.CurrentOverallDrawdown / (r.MaxOverallDrawdownPercent || 1)) * 100"></div>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center border-top pt-2 mt-3">
+              <small class="text-muted">Profit Target: <strong>{{ r.ProfitTargetPercent }}%</strong></small>
+              <div>
+                <button class="btn btn-sm btn-outline-primary me-1" (click)="editRule(r)">
+                  <i class="bi bi-pencil"></i> Edit
+                </button>
+                <button class="btn btn-sm btn-outline-danger" (click)="deleteAccountRule(r)">
+                  <i class="bi bi-trash"></i> Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 text-center py-5" *ngIf="AccountRuleList.length === 0 && !dataLoading">
+        <div class="text-muted">
+          <i class="bi bi-shield-check display-4 d-block mb-3"></i>
+          <h5>No Risk Rules configured yet</h5>
+          <p>Click "Add Account Rule" to set Max Daily Loss and Overall Drawdown protections.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Add/Edit Rule Modal -->
+  <div class="modal fade" id="modalRule" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">
+            {{ AccountRule.AccountRuleId > 0 ? 'Edit Risk Rule' : 'Configure Account Risk Rule' }}
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form #formRule="ngForm" (ngSubmit)="saveAccountRule()">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Select Trading Account *</label>
+              <select class="form-select" name="TradingAccountId" [(ngModel)]="AccountRule.TradingAccountId" required>
+                <option *ngFor="let a of TradingAccountList" [value]="a.TradingAccountId">
+                  {{ a.AccountName }} (#{{ a.AccountNumber }} - {{ a.Broker }})
+                </option>
+              </select>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label fw-semibold">Max Daily Loss (%) *</label>
+                <input type="number" step="0.1" class="form-control" name="MaxDailyLossPercent" [(ngModel)]="AccountRule.MaxDailyLossPercent" placeholder="5.0" required />
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-semibold">Max Overall DD (%) *</label>
+                <input type="number" step="0.1" class="form-control" name="MaxOverallDrawdownPercent" [(ngModel)]="AccountRule.MaxOverallDrawdownPercent" placeholder="10.0" required />
+              </div>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label fw-semibold">Profit Target (%)</label>
+                <input type="number" step="0.1" class="form-control" name="ProfitTargetPercent" [(ngModel)]="AccountRule.ProfitTargetPercent" placeholder="8.0" />
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-semibold">Daily Starting Equity</label>
+                <input type="number" step="0.01" class="form-control" name="DailyStartingEquity" [(ngModel)]="AccountRule.DailyStartingEquity" placeholder="100000" />
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="dataLoading">
+              {{ dataLoading ? 'Saving...' : 'Save Risk Rule' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>

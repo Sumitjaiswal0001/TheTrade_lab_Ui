@@ -1,0 +1,397 @@
+<main id="main" class="main">
+  <!-- Header Strip -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h4 class="font-mono fw-bold text-white mb-1">
+        <i class="bi bi-cpu text-primary me-2"></i> Trading System & Protocols
+      </h4>
+      <p class="text-secondary small mb-0">Configure trading playbooks, algorithmic models, pre-execution risk boundaries, and system backups.</p>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="d-flex flex-wrap gap-1 font-mono">
+      <button 
+        type="button" 
+        class="btn" 
+        [ngClass]="activeTab === 'models' ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setActiveTab('models')">
+        <i class="bi bi-diagram-3 me-1"></i> Models
+      </button>
+      <button 
+        type="button" 
+        class="btn" 
+        [ngClass]="activeTab === 'risk-checklist' ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setActiveTab('risk-checklist')">
+        <i class="bi bi-shield-check me-1"></i> Risk Checklist
+      </button>
+      <button 
+        type="button" 
+        class="btn" 
+        [ngClass]="activeTab === 'trade-checklist' ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setActiveTab('trade-checklist')">
+        <i class="bi bi-check2-square me-1"></i> Trade Checklist
+      </button>
+      <button 
+        type="button" 
+        class="btn" 
+        [ngClass]="activeTab === 'backup' ? 'btn-primary' : 'btn-outline-secondary'"
+        (click)="setActiveTab('backup')">
+        <i class="bi bi-cloud-arrow-down me-1"></i> Backup & Restore
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB 1: TRADING MODELS -->
+  <div *ngIf="activeTab === 'models'" class="tab-pane-content">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div>
+        <h6 class="text-white font-mono fw-bold mb-0">Active Trading Models & Setups</h6>
+        <p class="text-secondary small mb-0">Define quantitative rules, target R-multiples, and max risk per trade for each playbook.</p>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm font-mono fw-bold" (click)="openCreateModelPanel()">
+        <i class="bi bi-plus-lg me-1"></i> Add Model
+      </button>
+    </div>
+
+    <div *ngIf="modelsLoading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+    </div>
+
+    <div *ngIf="!modelsLoading && models.length === 0" class="text-center py-5 rounded border border-secondary border-dashed p-4">
+      <i class="bi bi-diagram-3 display-4 text-secondary mb-3 d-block"></i>
+      <h6 class="text-white">No Trading Models Configured</h6>
+      <p class="text-secondary small mb-3">Define your primary setups (e.g. 2022 ICT Model, Silver Bullet, Opening Range Breakout).</p>
+      <button type="button" class="btn btn-outline-primary btn-sm font-mono" (click)="openCreateModelPanel()">
+        <i class="bi bi-plus-lg me-1"></i> Create Model
+      </button>
+    </div>
+
+    <div *ngIf="!modelsLoading && models.length > 0" class="table-responsive rounded border border-secondary bg-surface">
+      <table class="table table-dark table-hover mb-0 font-mono align-middle">
+        <thead>
+          <tr class="border-secondary text-secondary small">
+            <th>MODEL NAME</th>
+            <th>TIMEFRAME</th>
+            <th>MAX RISK %</th>
+            <th>TARGET R</th>
+            <th>TOTAL TRADES</th>
+            <th>STATUS</th>
+            <th class="text-end">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of models" class="border-secondary">
+            <td>
+              <span class="fw-bold text-white">{{ m.Name }}</span>
+              <div class="text-secondary small text-truncate" style="max-width: 250px;" *ngIf="m.Description">{{ m.Description }}</div>
+            </td>
+            <td><span class="badge bg-dark border border-secondary text-info">{{ m.Timeframe || 'Any' }}</span></td>
+            <td><span class="text-warning">{{ m.MaxRiskPerTradePercent ? (m.MaxRiskPerTradePercent + '%') : '-' }}</span></td>
+            <td><span class="text-success">{{ m.TargetRMultiple ? (m.TargetRMultiple + 'R') : '-' }}</span></td>
+            <td><span class="badge bg-dark border border-secondary text-light">{{ m.TradeCount || 0 }} trades</span></td>
+            <td>
+              <span class="badge" [ngClass]="m.Status === 1 ? 'bg-success' : 'bg-secondary'">
+                {{ m.Status === 1 ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" (click)="openEditModelPanel(m)">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button type="button" class="btn btn-outline-danger" (click)="deleteModel(m)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: RISK MANAGEMENT CHECKLIST -->
+  <div *ngIf="activeTab === 'risk-checklist'" class="tab-pane-content">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div>
+        <h6 class="text-white font-mono fw-bold mb-0">Risk Management Mandatory Guardrails</h6>
+        <p class="text-secondary small mb-0">These rules are dynamically enforced and logged on every trade entry in your Trading Journal.</p>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm font-mono fw-bold" (click)="openCreateCriterionPanel('RiskManagement')">
+        <i class="bi bi-plus-lg me-1"></i> Add Risk Rule
+      </button>
+    </div>
+
+    <div *ngIf="criteriaLoading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+    </div>
+
+    <div *ngIf="!criteriaLoading && riskCriteria.length > 0" class="table-responsive rounded border border-secondary bg-surface">
+      <table class="table table-dark table-hover mb-0 font-mono align-middle">
+        <thead>
+          <tr class="border-secondary text-secondary small">
+            <th style="width: 80px;">ORDER</th>
+            <th>RULE TITLE</th>
+            <th>DESCRIPTION</th>
+            <th>ACTIVE</th>
+            <th class="text-end">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of riskCriteria" class="border-secondary">
+            <td><span class="badge bg-dark border border-secondary text-secondary">#{{ c.SortOrder }}</span></td>
+            <td class="fw-bold text-white">{{ c.Title }}</td>
+            <td class="text-secondary small">{{ c.Description || '-' }}</td>
+            <td>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" [checked]="c.IsActive" (change)="toggleCriterionActive(c)">
+              </div>
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" (click)="openEditCriterionPanel(c)">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button type="button" class="btn btn-outline-danger" (click)="deleteCriterion(c)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3: TRADE CHECKLIST -->
+  <div *ngIf="activeTab === 'trade-checklist'" class="tab-pane-content">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div>
+        <h6 class="text-white font-mono fw-bold mb-0">Trade Execution Setup Checklist</h6>
+        <p class="text-secondary small mb-0">Technical criteria and execution confluences confirmed before pressing the trigger.</p>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm font-mono fw-bold" (click)="openCreateCriterionPanel('TradeChecklist')">
+        <i class="bi bi-plus-lg me-1"></i> Add Setup Check
+      </button>
+    </div>
+
+    <div *ngIf="criteriaLoading" class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+    </div>
+
+    <div *ngIf="!criteriaLoading && tradeCriteria.length > 0" class="table-responsive rounded border border-secondary bg-surface">
+      <table class="table table-dark table-hover mb-0 font-mono align-middle">
+        <thead>
+          <tr class="border-secondary text-secondary small">
+            <th style="width: 80px;">ORDER</th>
+            <th>CRITERIA TITLE</th>
+            <th>DESCRIPTION</th>
+            <th>ACTIVE</th>
+            <th class="text-end">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of tradeCriteria" class="border-secondary">
+            <td><span class="badge bg-dark border border-secondary text-secondary">#{{ c.SortOrder }}</span></td>
+            <td class="fw-bold text-white">{{ c.Title }}</td>
+            <td class="text-secondary small">{{ c.Description || '-' }}</td>
+            <td>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" [checked]="c.IsActive" (change)="toggleCriterionActive(c)">
+              </div>
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" (click)="openEditCriterionPanel(c)">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button type="button" class="btn btn-outline-danger" (click)="deleteCriterion(c)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 4: JSON BACKUP & RESTORE -->
+  <div *ngIf="activeTab === 'backup'" class="tab-pane-content">
+    <div class="row g-4">
+      <!-- Export Card -->
+      <div class="col-lg-6">
+        <div class="p-4 rounded border border-secondary bg-surface h-100 d-flex flex-column justify-content-between font-mono">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <i class="bi bi-cloud-arrow-down fs-4 text-primary"></i>
+              <h5 class="text-white fw-bold mb-0">Export System Backup</h5>
+            </div>
+            <p class="text-secondary small mb-3">Download a portable, comprehensive JSON snapshot of your entire trading platform.</p>
+
+            <ul class="text-secondary small mb-4 ps-3">
+              <li>All Trading Accounts and account configurations</li>
+              <li>Trading Models, setups, and playbook specifications</li>
+              <li>Configured Risk & Trade checklists</li>
+              <li>Pre-market plans, daily economic events, and target levels</li>
+              <li>Daily, Weekly, Monthly reflections and journal studies</li>
+              <li>All historical logged trades, confluences, ratings, and checklists</li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <label class="text-secondary small mb-0">Filter Account:</label>
+              <select class="form-select form-select-sm bg-dark text-white border-secondary" [(ngModel)]="selectedAccountId">
+                <option [value]="0">All Accounts</option>
+                <option *ngFor="let acc of tradingAccounts" [value]="acc.TradingAccountId">{{ acc.AccountName }}</option>
+              </select>
+            </div>
+
+            <button type="button" class="btn btn-primary w-100 fw-bold" [disabled]="isExporting" (click)="exportBackup()">
+              <span *ngIf="isExporting" class="spinner-border spinner-border-sm me-2"></span>
+              <i *ngIf="!isExporting" class="bi bi-download me-2"></i>
+              <span>Download JSON Backup</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Import Card & Preview -->
+      <div class="col-lg-6">
+        <div class="p-4 rounded border border-secondary bg-surface h-100 d-flex flex-column justify-content-between font-mono">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <i class="bi bi-cloud-arrow-up fs-4 text-info"></i>
+              <h5 class="text-white fw-bold mb-0">Inspect & Restore Backup</h5>
+            </div>
+            <p class="text-secondary small mb-3">Inspect an exported JSON backup before importing or reconciling data.</p>
+
+            <!-- File Picker -->
+            <div class="mb-3">
+              <input type="file" accept=".json" class="form-control bg-dark text-white border-secondary" (change)="onFileSelected($event)">
+              <div *ngIf="importFileError" class="text-danger small mt-1">{{ importFileError }}</div>
+            </div>
+
+            <!-- Import Preview Box -->
+            <div *ngIf="importPreview" class="p-3 rounded bg-dark border border-secondary mb-3">
+              <h6 class="text-info fw-bold mb-2">
+                <i class="bi bi-check-circle-fill me-1"></i> Valid Backup Detected (v{{ importPreview.Version }})
+              </h6>
+              <div class="text-secondary small mb-2">Exported: {{ importPreview.ExportDateUtc | date:'medium' }}</div>
+
+              <div class="row g-2 text-center small">
+                <div class="col-4 p-1"><div class="bg-surface p-2 rounded"><span class="text-white fw-bold">{{ importPreview.TradesCount }}</span><br><span class="text-secondary">Trades</span></div></div>
+                <div class="col-4 p-1"><div class="bg-surface p-2 rounded"><span class="text-white fw-bold">{{ importPreview.ModelsCount }}</span><br><span class="text-secondary">Models</span></div></div>
+                <div class="col-4 p-1"><div class="bg-surface p-2 rounded"><span class="text-white fw-bold">{{ importPreview.PlansCount }}</span><br><span class="text-secondary">Plans</span></div></div>
+                <div class="col-4 p-1"><div class="bg-surface p-2 rounded"><span class="text-white fw-bold">{{ importPreview.ReflectionsCount }}</span><br><span class="text-secondary">Reflections</span></div></div>
+                <div class="col-4 p-1"><div class="bg-surface p-2 rounded"><span class="text-white fw-bold">{{ importPreview.StudyCount }}</span><br><span class="text-secondary">Studies</span></div></div>
+                <div class="col-4 p-1"><div class="bg-surface p-2 rounded"><span class="text-white fw-bold">{{ importPreview.GoalsCount }}</span><br><span class="text-secondary">Goals</span></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-2 rounded bg-dark border border-secondary text-secondary small">
+            <i class="bi bi-shield-lock-fill text-warning me-1"></i> Data Safety Notice: Backups are portable across instances. Historical trade associations and execution guard records are permanently preserved.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDING PANEL: MODEL (520px) -->
+  <app-sliding-panel
+    [isOpen]="isModelPanelOpen"
+    [width]="'520px'"
+    [title]="modelForm.StrategyId ? 'Edit Trading Model' : 'Create Trading Model'"
+    [isSubmitting]="isModelSaving"
+    saveButtonText="Save Model"
+    (close)="closeModelPanel()"
+    (save)="saveModel()">
+
+    <div class="p-3 d-flex flex-column gap-3 font-mono">
+      <div>
+        <label class="form-label text-secondary small fw-bold">Model Name *</label>
+        <input type="text" class="form-control bg-dark text-white border-secondary" placeholder="e.g. ICT 2022 Model" [(ngModel)]="modelForm.Name">
+      </div>
+
+      <div class="row g-2">
+        <div class="col-4">
+          <label class="form-label text-secondary small fw-bold">Timeframe</label>
+          <input type="text" class="form-control bg-dark text-white border-secondary" placeholder="e.g. 5m" [(ngModel)]="modelForm.Timeframe">
+        </div>
+        <div class="col-4">
+          <label class="form-label text-secondary small fw-bold">Max Risk %</label>
+          <input type="number" step="0.1" class="form-control bg-dark text-white border-secondary" placeholder="1.0" [(ngModel)]="modelForm.MaxRiskPerTradePercent">
+        </div>
+        <div class="col-4">
+          <label class="form-label text-secondary small fw-bold">Target R</label>
+          <input type="number" step="0.5" class="form-control bg-dark text-white border-secondary" placeholder="2.0" [(ngModel)]="modelForm.TargetRMultiple">
+        </div>
+      </div>
+
+      <div>
+        <label class="form-label text-secondary small fw-bold">Description / Philosophy</label>
+        <textarea class="form-control bg-dark text-white border-secondary" rows="2" [(ngModel)]="modelForm.Description"></textarea>
+      </div>
+
+      <div>
+        <label class="form-label text-secondary small fw-bold">Entry Trigger Rules</label>
+        <textarea class="form-control bg-dark text-white border-secondary" rows="3" placeholder="Liquidity sweep + Market Structure Shift (MSS) + Fair Value Gap (FVG)..." [(ngModel)]="modelForm.EntryRules"></textarea>
+      </div>
+
+      <div>
+        <label class="form-label text-secondary small fw-bold">Exit & Take-Profit Rules</label>
+        <textarea class="form-control bg-dark text-white border-secondary" rows="2" placeholder="TP1 at opposing external liquidity, TP2 trailing..." [(ngModel)]="modelForm.ExitRules"></textarea>
+      </div>
+
+      <div>
+        <label class="form-label text-secondary small fw-bold">Risk Management Rules</label>
+        <textarea class="form-control bg-dark text-white border-secondary" rows="2" placeholder="Max 2 trades per session, stop-loss above swing high..." [(ngModel)]="modelForm.RiskRules"></textarea>
+      </div>
+    </div>
+
+  </app-sliding-panel>
+
+  <!-- SLIDING PANEL: CRITERION (520px) -->
+  <app-sliding-panel
+    [isOpen]="isCriterionPanelOpen"
+    [width]="'520px'"
+    [title]="criterionForm.CriterionId ? 'Edit Checklist Rule' : 'Add Checklist Rule'"
+    [isSubmitting]="isCriterionSaving"
+    saveButtonText="Save Rule"
+    (close)="closeCriterionPanel()"
+    (save)="saveCriterion()">
+
+    <div class="p-3 d-flex flex-column gap-3 font-mono">
+      <div>
+        <label class="form-label text-secondary small fw-bold">Category</label>
+        <input type="text" class="form-control bg-dark text-secondary border-secondary" [value]="criterionForm.Category === 'RiskManagement' ? 'Risk Management Guardrail' : 'Trade Execution Setup Check'" disabled>
+      </div>
+
+      <div>
+        <label class="form-label text-secondary small fw-bold">Rule Title *</label>
+        <input type="text" class="form-control bg-dark text-white border-secondary" placeholder="e.g. Risk <= 1% Account Equity" [(ngModel)]="criterionForm.Title">
+      </div>
+
+      <div>
+        <label class="form-label text-secondary small fw-bold">Detailed Rule Description</label>
+        <textarea class="form-control bg-dark text-white border-secondary" rows="3" placeholder="Explain the rationale and exact threshold..." [(ngModel)]="criterionForm.Description"></textarea>
+      </div>
+
+      <div class="row g-2">
+        <div class="col-6">
+          <label class="form-label text-secondary small fw-bold">Display Order</label>
+          <input type="number" class="form-control bg-dark text-white border-secondary" [(ngModel)]="criterionForm.SortOrder">
+        </div>
+        <div class="col-6 d-flex align-items-center pt-4">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="activeCritSwitch" [(ngModel)]="criterionForm.IsActive">
+            <label class="form-check-label text-light small" for="activeCritSwitch">Active in Journal</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </app-sliding-panel>
+</main>
