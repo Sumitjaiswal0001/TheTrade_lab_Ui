@@ -75,6 +75,14 @@
 
     <!-- Volume Colors -->
     <div class="section-label">Volume Histogram</div>
+    <div class="toggle-row mb-2">
+      <label class="toggle-label">Show Volume Panel</label>
+      <input type="checkbox" class="toggle-check" [ngModel]="settings.theme.volumeVisible ?? true" (ngModelChange)="settings.theme.volumeVisible = $event; onThemePropertyChange()" />
+    </div>
+    <div class="color-input-row mb-2" *ngIf="settings.theme.volumeVisible ?? true">
+      <label class="mini-label">Height %</label>
+      <input type="number" class="period-input" [ngModel]="settings.theme.volumeHeightPercent ?? 18" (ngModelChange)="settings.theme.volumeHeightPercent = +$event; onThemePropertyChange()" min="10" max="40" step="2" />
+    </div>
     <div class="color-input-row">
       <label class="mini-label">Bull Vol</label>
       <input type="text" class="hex-input full" [ngModel]="settings.theme.volumeBullishColor" (ngModelChange)="settings.theme.volumeBullishColor = $event; onThemePropertyChange()" placeholder="rgba(...)" />

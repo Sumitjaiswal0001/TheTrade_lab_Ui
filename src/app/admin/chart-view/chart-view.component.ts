@@ -121,6 +121,7 @@ export class ChartViewComponent implements OnInit, AfterViewInit, OnDestroy {
   public aiLiveStatusText: string = '';
   public aiLiveState: 'HOLD' | 'TRAIL_SL' | 'PARTIAL_BOOK' | 'EXIT_NOW' = 'HOLD';
   public aiLiveActionLabel: string = 'HOLD';
+  public isAiPanelCollapsed: boolean = false;
   public activeRangeKey: string = 'All';
   public currentClockText: string = '';
   private liveDeltaTimer: any = null;
@@ -442,7 +443,10 @@ export class ChartViewComponent implements OnInit, AfterViewInit, OnDestroy {
       timeScale: {
         borderColor: theme.scalesBorderColor,
         timeVisible: true,
-        secondsVisible: false
+        secondsVisible: false,
+        barSpacing: 8,
+        minBarSpacing: 0.5,
+        rightOffset: 5
       }
     });
 
@@ -451,11 +455,12 @@ export class ChartViewComponent implements OnInit, AfterViewInit, OnDestroy {
     this.volumeSeries = this.chart.addHistogramSeries({
       color: '#3B82F6',
       priceFormat: { type: 'volume' },
-      priceScaleId: ''
+      priceScaleId: '',
+      visible: theme.volumeVisible ?? true
     });
 
     this.chart.priceScale('').applyOptions({
-      scaleMargins: { top: 0.82, bottom: 0 }
+      scaleMargins: { top: 1 - (theme.volumeHeightPercent ?? 18) / 100, bottom: 0 }
     });
 
     this.chart.subscribeCrosshairMove(param => {
@@ -1395,13 +1400,14 @@ export class ChartViewComponent implements OnInit, AfterViewInit, OnDestroy {
     const addZoneLine = (price: number, color: string, title: string) => {
       if (!price || price <= 0) return;
       try {
+        const fmtPrice = `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
         const line = series.createPriceLine({
           price,
           color,
           lineWidth: 1,
           lineStyle: LineStyle.Dotted,
           axisLabelVisible: true,
-          title
+          title: `${title} (${fmtPrice})`
         });
         this.aiSmcPriceLines.push(line);
       } catch (e) {}
@@ -1578,35 +1584,37 @@ export class ChartViewComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     };
 
+    const fmtPrice = (val: number) => val && val > 0 ? ` $${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '';
+
     this.aiTargetPriceLines.sl = upsertLine(
       this.aiTargetPriceLines.sl,
       Number(this.aiTradePlan.SuggestedSl),
       '#FB7185',
-      'AI SL'
+      `AI SL${fmtPrice(Number(this.aiTradePlan.SuggestedSl))}`
     );
     this.aiTargetPriceLines.tp1 = upsertLine(
       this.aiTargetPriceLines.tp1,
       Number(this.aiTradePlan.SuggestedTp1),
       '#22D3EE',
-      'AI TP1'
+      `AI TP1${fmtPrice(Number(this.aiTradePlan.SuggestedTp1))}`
     );
     this.aiTargetPriceLines.tp2 = upsertLine(
       this.aiTargetPriceLines.tp2,
       Number(this.aiTradePlan.SuggestedTp2),
       '#10B981',
-      'AI TP2'
+      `AI TP2${fmtPrice(Number(this.aiTradePlan.SuggestedTp2))}`
     );
     this.aiTargetPriceLines.tp3 = upsertLine(
       this.aiTargetPriceLines.tp3,
       Number(this.aiTradePlan.SuggestedTp3),
       '#34D399',
-      'AI TP3'
+      `AI TP3${fmtPrice(Number(this.aiTradePlan.SuggestedTp3))}`
     );
     this.aiTargetPriceLines.max = upsertLine(
       this.aiTargetPriceLines.max,
       Number(this.aiTradePlan.ExtendedTarget),
       '#A78BFA',
-      'AI MAX'
+      `AI MAX${fmtPrice(Number(this.aiTradePlan.ExtendedTarget))}`
     );
   }
 
@@ -2585,6 +2593,41 @@ export class ChartViewComponent implements OnInit, AfterViewInit, OnDestroy {
       this.drawingEngine.setDrawings([]);
       this.selectedItem = null;
       this.drawingStorage.clearDrawings(this.selectedSymbol);
+      this.updateUndoRedoStatus();
+      this.requestOverlayRepaint();
+    }
+  }
+
+  public confirmClearDrawings(): void {
+    if (confirm('Are you sure you want to clear all drawings?')) {
+      this.drawingEngine.setDrawings([]);
+      this.selectedItem = null;
+      this.drawingStorage.clearDrawings(this.selectedSymbol);
+      this.updateUndoRedoStatus();
+      this.requestOverlayRepaint();
+    }
+  }
+
+  public confirmClearAiOverlays(): void {
+    if (confirm('Are you sure you want to clear all AI overlays?')) {
+      this.showAiTargetLines = false;
+      this.showAiSmcOverlays = false;
+      this.updateAiTargetChartLines();
+      this.updateAiSmcOverlays();
+      this.requestOverlayRepaint();
+    }
+  }
+
+  public confirmClearAllVisuals(): void {
+    if (confirm('Are you sure you want to clear all drawings, AI overlays, and indicator visuals?')) {
+      this.drawingEngine.setDrawings([]);
+      this.selectedItem = null;
+      this.drawingStorage.clearDrawings(this.selectedSymbol);
+      this.showAiTargetLines = false;
+      this.showAiSmcOverlays = false;
+      this.updateAiTargetChartLines();
+      this.updateAiSmcOverlays();
+      this.clearIndicators();
       this.updateUndoRedoStatus();
       this.requestOverlayRepaint();
     }

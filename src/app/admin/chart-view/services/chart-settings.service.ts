@@ -24,6 +24,8 @@ export interface ChartThemeConfig {
   scalesBorderColor: string;
   volumeBullishColor: string;
   volumeBearishColor: string;
+  volumeVisible: boolean;
+  volumeHeightPercent: number;
 }
 
 export type IndicatorType = 'sma' | 'ema' | 'bollinger' | 'rsi' | 'macd' | 'vwap';
@@ -78,12 +80,14 @@ export class ChartSettingsService {
   public static readonly DEFAULT_THEME: ChartThemeConfig = {
     backgroundColor: '#0B0F19',
     textColor: '#9CA3AF',
-    gridVertColor: '#1C2638',
-    gridHorzColor: '#1C2638',
+    gridVertColor: '#161B26',
+    gridHorzColor: '#161B26',
     crosshairColor: '#9CA3AF',
     scalesBorderColor: '#273449',
     volumeBullishColor: 'rgba(0, 214, 163, 0.4)',
-    volumeBearishColor: 'rgba(255, 93, 115, 0.4)'
+    volumeBearishColor: 'rgba(255, 93, 115, 0.4)',
+    volumeVisible: true,
+    volumeHeightPercent: 18
   };
 
   public static readonly PRESET_THEMES: { name: string; theme: ChartThemeConfig; candles: CandleColorConfig }[] = [
@@ -102,7 +106,9 @@ export class ChartSettingsService {
         crosshairColor: '#758696',
         scalesBorderColor: '#2A2E39',
         volumeBullishColor: 'rgba(38, 166, 154, 0.5)',
-        volumeBearishColor: 'rgba(239, 83, 80, 0.5)'
+        volumeBearishColor: 'rgba(239, 83, 80, 0.5)',
+        volumeVisible: true,
+        volumeHeightPercent: 18
       },
       candles: {
         bullishBody: '#26A69A',
@@ -124,7 +130,9 @@ export class ChartSettingsService {
         crosshairColor: '#FF8800',
         scalesBorderColor: '#333333',
         volumeBullishColor: 'rgba(0, 180, 0, 0.5)',
-        volumeBearishColor: 'rgba(255, 60, 60, 0.5)'
+        volumeBearishColor: 'rgba(255, 60, 60, 0.5)',
+        volumeVisible: true,
+        volumeHeightPercent: 18
       },
       candles: {
         bullishBody: '#00B400',
@@ -146,7 +154,9 @@ export class ChartSettingsService {
         crosshairColor: '#666666',
         scalesBorderColor: '#2A2A2A',
         volumeBullishColor: 'rgba(200, 200, 200, 0.3)',
-        volumeBearishColor: 'rgba(100, 100, 100, 0.3)'
+        volumeBearishColor: 'rgba(100, 100, 100, 0.3)',
+        volumeVisible: true,
+        volumeHeightPercent: 18
       },
       candles: {
         bullishBody: '#E0E0E0',
@@ -168,7 +178,9 @@ export class ChartSettingsService {
         crosshairColor: '#4A90D9',
         scalesBorderColor: '#1B3A5C',
         volumeBullishColor: 'rgba(56, 189, 248, 0.4)',
-        volumeBearishColor: 'rgba(251, 146, 60, 0.4)'
+        volumeBearishColor: 'rgba(251, 146, 60, 0.4)',
+        volumeVisible: true,
+        volumeHeightPercent: 18
       },
       candles: {
         bullishBody: '#38BDF8',
@@ -253,9 +265,10 @@ export class ChartSettingsService {
       const raw = localStorage.getItem(ChartSettingsService.STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<ChartSettingsModel>;
+        const themeDefaults = { ...ChartSettingsService.DEFAULT_THEME };
         return {
           candles: parsed.candles ? { ...ChartSettingsService.DEFAULT_CANDLE_COLORS, ...parsed.candles } : { ...ChartSettingsService.DEFAULT_CANDLE_COLORS },
-          theme: parsed.theme ? { ...ChartSettingsService.DEFAULT_THEME, ...parsed.theme } : { ...ChartSettingsService.DEFAULT_THEME },
+          theme: parsed.theme ? { ...themeDefaults, ...parsed.theme } : themeDefaults,
           indicators: parsed.indicators && Array.isArray(parsed.indicators) ? parsed.indicators : JSON.parse(JSON.stringify(ChartSettingsService.DEFAULT_INDICATORS)),
           chartType: parsed.chartType || 'candlestick'
         };

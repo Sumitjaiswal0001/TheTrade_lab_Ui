@@ -53,6 +53,20 @@
           <span class="d-none d-md-inline">Indicators</span>
         </button>
 
+        <!-- Cleanup Dropdown -->
+        <div class="dropdown">
+          <button class="btn btn-sm btn-dark font-mono dropdown-toggle d-flex align-items-center gap-1 border-0 px-2"
+                  type="button" id="cleanupDropdown" data-bs-toggle="dropdown" aria-expanded="false"
+                  style="font-size: 0.75rem; height: 26px; background: #161B26;">
+            <i class="bi bi-trash"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-dark shadow-lg font-mono" aria-labelledby="cleanupDropdown" style="font-size: 0.8rem; z-index: 10005;">
+            <li><button class="dropdown-item" type="button" (click)="confirmClearDrawings()">Clear Drawings</button></li>
+            <li><button class="dropdown-item" type="button" (click)="confirmClearAiOverlays()">Clear AI Overlays</button></li>
+            <li><button class="dropdown-item" type="button" (click)="confirmClearAllVisuals()">Clear All Visuals</button></li>
+          </ul>
+        </div>
+
         <!-- Undo / Redo -->
         <div class="d-none d-md-flex align-items-center gap-1 ms-1">
           <button type="button" class="btn btn-sm border-0 text-secondary px-1 py-0" [disabled]="!canUndo" (click)="onUndo()" title="Undo (Ctrl+Z)">
@@ -159,17 +173,21 @@
           <i class="bi bi-aspect-ratio"></i>
         </button>
 
+        <button type="button" class="btn btn-sm border-0 text-secondary px-2" (click)="isAiPanelCollapsed = !isAiPanelCollapsed; onWindowResize();" title="Toggle AI Panel" style="height: 26px;">
+          <i class="bi" [ngClass]="isAiPanelCollapsed ? 'bi-panel-right-open' : 'bi-panel-right-close'"></i>
+        </button>
+
         <button type="button" class="btn btn-sm border-0 text-secondary px-2" (click)="toggleFullscreen()" title="Fullscreen" style="height: 26px;">
           <i class="bi" [ngClass]="isFullscreen ? 'bi-fullscreen-exit' : 'bi-arrows-fullscreen'"></i>
         </button>
       </div>
     </div>
 
-    <!-- Main Workspace: Left Drawing Toolbar + Chart Viewport (70%) + Deeepr AI Panel (30%) -->
+    <!-- Main Workspace: Left Drawing Toolbar + Chart Viewport + Deeepr AI Panel -->
     <div class="chart-terminal-workspace d-flex position-relative flex-grow-1">
 
-      <!-- Left 70% Area: Drawing Rail + Chart Viewport -->
-      <div class="d-flex flex-grow-1 position-relative h-100" style="width: 70%; min-width: 0;">
+      <!-- Left Area: Drawing Rail + Chart Viewport (width adapts to AI panel state) -->
+      <div class="d-flex flex-grow-1 position-relative h-100" [style.width]="isAiPanelCollapsed ? '100%' : '70%'" style="min-width: 0; transition: width 0.15s ease;">
         <!-- Left Drawing Tool Rail -->
         <app-drawing-toolbar
           [activeTool]="activeTool"
@@ -430,7 +448,7 @@
       </div>
 
       <!-- Right 30% Section: Deeepr-Style AI Position Analysis Terminal -->
-      <div class="deeepr-ai-panel-container h-100 border-start font-mono p-3"
+      <div *ngIf="!isAiPanelCollapsed" class="deeepr-ai-panel-container h-100 border-start font-mono p-3"
            style="width: 30%; min-width: 320px; background: #0B0E14; border-color: #1F2430 !important; overflow-y: auto;">
 
         <!-- Header: Title, Live Status & Action Buttons -->
@@ -457,18 +475,29 @@
           <div class="text-secondary mb-1 fw-semibold" style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em;">
             <i class="bi bi-compass me-1 text-info"></i>Market Regime &amp; Bias
           </div>
-          <div class="d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center justify-content-between mb-1">
             <span class="fw-bold text-white" style="font-size: 0.82rem;">
               {{ aiChartAnalystReport?.IndependentMarketBias || (aiTradePlan?.Side ? aiTradePlan.Side + ' BIAS' : 'NEUTRAL / EVALUATING') }}
             </span>
-            <span class="badge"
-                  [ngClass]="aiChartAnalystReport?.HigherTimeframeBias?.includes('BULL') ? 'bg-success text-dark' : (aiChartAnalystReport?.HigherTimeframeBias?.includes('BEAR') ? 'bg-danger text-white' : 'bg-secondary text-white')"
-                  style="font-size: 0.65rem;">
-              HTF: {{ aiChartAnalystReport?.HigherTimeframeBias || 'Consolidation' }}
-            </span>
+            <div class="d-flex align-items-center gap-1">
+              <span class="badge"
+                    [ngClass]="aiChartAnalystReport?.HigherTimeframeBias?.includes('BULL') ? 'bg-success text-dark' : (aiChartAnalystReport?.HigherTimeframeBias?.includes('BEAR') ? 'bg-danger text-white' : 'bg-secondary text-white')"
+                    style="font-size: 0.65rem;">
+                HTF: {{ aiChartAnalystReport?.HigherTimeframeBias || 'Consolidation' }}
+              </span>
+              <span *ngIf="aiChartAnalystReport?.LowerTimeframeBias"
+                    class="badge"
+                    [ngClass]="aiChartAnalystReport?.LowerTimeframeBias?.includes('BULL') ? 'bg-success text-dark' : (aiChartAnalystReport?.LowerTimeframeBias?.includes('BEAR') ? 'bg-danger text-white' : 'bg-secondary text-white')"
+                    style="font-size: 0.65rem;">
+                LTF: {{ aiChartAnalystReport.LowerTimeframeBias }}
+              </span>
+            </div>
           </div>
           <div *ngIf="aiChartAnalystReport?.MarketStructure" class="text-muted mt-1" style="font-size: 0.68rem; line-height: 1.35;">
             {{ aiChartAnalystReport.MarketStructure }}
+          </div>
+          <div *ngIf="aiChartAnalystReport?.InvalidationLevel" class="text-danger mt-1 font-mono" style="font-size: 0.66rem;">
+            <i class="bi bi-shield-x me-1"></i>Invalidation: ${{ aiChartAnalystReport.InvalidationLevel | number:'1.2-2' }}
           </div>
         </div>
 
