@@ -457,6 +457,18 @@ export class TradeJournalComponent implements OnInit {
       (r1: any) => {
         if (r1.Message === ConstantData.SuccessMessage) {
           this.TradeList = r1.TradeList || [];
+          // Net displayed P&L = NetProfit minus brokerage/fees (losses absorb fees)
+          for (const t of this.TradeList) {
+            if (t && !t._pnlAdjusted) {
+              const isDelta = String(t.Source || '').toLowerCase() === 'deltaexchange';
+              const commAbs = Math.abs(Number(t.Commission || 0));
+              const feeAbs = Math.abs(Number(t.Fee || 0));
+              const fee = isDelta ? (feeAbs > 0 ? feeAbs : commAbs) : (commAbs + feeAbs);
+              const pnl = Number(t.NetProfit || 0);
+              t.NetProfit = pnl >= 0 ? pnl - fee : pnl + fee;
+              t._pnlAdjusted = true;
+            }
+          }
           const completed = this.TradeList.filter((t: any) => this.isCompletedTrade(t));
           const wins = completed.filter(
             (t: any) => Number(t.NetProfit || 0) > 0,

@@ -1062,6 +1062,9 @@ export class ChartViewComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       this.initChart();
       this.applyCandlesToSeries();
+      // Chart type switch rebuilt the series, so re-attach any active AI overlays.
+      this.updateAiTargetChartLines();
+      this.updateAiSmcOverlays();
     }
 
     this.requestOverlayRepaint();
@@ -1330,16 +1333,64 @@ export class ChartViewComponent implements OnInit, AfterViewInit, OnDestroy {
     return (this.aiChartAnalystReport?.MarketIntelligence?.KeyZones || []).slice(0, 4);
   }
 
+  /** Journal-validated direction from the analyst report (null when no valid setup). */
+  get aiVerdictSide(): string | null {
+    const dir = (this.aiChartAnalystReport?.Direction || '').toUpperCase();
+    if (dir === 'BUY' || dir === 'LONG') return 'LONG';
+    if (dir === 'SELL' || dir === 'SHORT') return 'SHORT';
+    return null;
+  }
+
+  /** Effective verdict: journal-validated analyst direction first, then the live plan side, else WAIT. */
+  get aiEffectiveVerdict(): string {
+    if (this.aiVerdictSide) return this.aiVerdictSide;
+    const side = (this.aiTradePlan?.Side || '').toUpperCase();
+    return (side === 'LONG' || side === 'SHORT') ? side : 'WAIT';
+  }
+
+  /** Setup quality: analyst confidence when present, else the live-plan confidence. */
+  get aiSetupQuality(): number | null {
+    const reportConfidence = Number(this.aiChartAnalystReport?.Confidence || 0);
+    if (reportConfidence > 0) return reportConfidence;
+    const planConfidence = Number(this.aiTradePlan?.Confidence || 0);
+    return planConfidence > 0 ? planConfidence : null;
+  }
+
+  /** Planned risk:reward computed from the live plan's own entry/SL/TP levels. */
+  get aiPlannedRiskReward(): number | null {
+    const plan = this.aiTradePlan;
+    if (!plan || !plan.Side || String(plan.Side).toUpperCase() === 'WAIT') return null;
+    const entry = Number(plan.EntryPrice || plan.CurrentPrice || 0);
+    const sl = Number(plan.SuggestedSl || 0);
+    const tp = Number(plan.ExtendedTarget || plan.SuggestedTp3 || plan.SuggestedTp2 || plan.SuggestedTp1 || 0);
+    if (!entry || !sl || !tp) return null;
+    const risk = Math.abs(entry - sl);
+    const reward = Math.abs(tp - entry);
+    return risk > 0 ? reward / risk : null;
+  }
+
+  /** Nearest unmitigated SMC zone behind price — the suggested entry anchor. */
+  get aiSuggestedEntry(): number | null {
+    const suggested = Number(this.aiChartAnalystReport?.SuggestedEntry || 0);
+    if (suggested > 0) return suggested;
+    const zones = (this.aiChartAnalystReport?.MarketIntelligence?.KeyZones || []) as any[];
+    const price = Number(this.aiChartAnalystReport?.MarketIntelligence?.CurrentPrice || this.currentOHLC?.close || 0);
+    const candidates = zones
+      .filter(z => !z.IsMitigated && Number(z.Midpoint || 0) > 0)
+      .map(z => Number(z.Midpoint))
+      .sort((a, b) => Math.abs(a - price) - Math.abs(b - price));
+    return candidates.length > 0 ? candidates[0] : null;
+  }
+
   public updateAiSmcOverlays(): void {
     const series = this.candleSeries || this.lineSeries || this.areaSeries;
-    if (!series) return;
 
     for (const ln of this.aiSmcPriceLines) {
-      try { series.removePriceLine(ln); } catch (e) {}
+      try { series?.removePriceLine(ln); } catch (e) {}
     }
     this.aiSmcPriceLines = [];
 
-    if (!this.showAiSmcOverlays || !this.aiChartAnalystReport) return;
+    if (!series || !this.showAiSmcOverlays || !this.aiChartAnalystReport) return;
 
     const addZoneLine = (price: number, color: string, title: string) => {
       if (!price || price <= 0) return;
@@ -1356,13 +1407,17 @@ export class ChartViewComponent implements OnInit, AfterViewInit, OnDestroy {
       } catch (e) {}
     };
 
-    const inval = Number(this.aiChartAnalystReport.InvalidationLevel || 0);
+    const inval = Number(
+      this.aiChartAnalystReport.InvalidationLevel ||
+      this.aiChartAnalystReport.MarketIntelligence?.InvalidationLevel ||
+      0
+    );
     if (inval > 0) addZoneLine(inval, '#F43F5E', 'AI Invalidation');
 
     const zones = (this.aiChartAnalystReport.MarketIntelligence?.KeyZones || []) as any[];
     const topOb = zones.find(z => z.ZoneType === 'ORDERBLOCK');
     const topFvg = zones.find(z => z.ZoneType === 'FAIRVALUEGAP');
-    const topLiq = zones.find(z => z.ZoneType === 'BUYSIDELIQUIDITY' || z.ZoneType === 'SELLSIDELIQUIDITY');
+    const topLiq = zones.find(z => z.ZoneType === 'BUYSIDELIQUIDITY' || z.ZoneType === 'SELLSIDELIQUIDITY' || z.ZoneType === 'LIQUIDITYSWEEP');
 
     if (topOb?.Midpoint) addZoneLine(Number(topOb.Midpoint), '#38BDF8', `${topOb.Direction === 'BULLISH' ? 'Bull' : 'Bear'} OB`);
     if (topFvg?.Midpoint) addZoneLine(Number(topFvg.Midpoint), '#FBBF24', 'FVG');

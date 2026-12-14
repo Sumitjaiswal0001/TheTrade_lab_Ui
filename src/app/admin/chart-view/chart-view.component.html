@@ -165,408 +165,436 @@
       </div>
     </div>
 
-    <!-- Main Workspace: Left Drawing Toolbar + Chart Viewport -->
-    <div class="chart-terminal-workspace d-flex position-relative flex-grow-1" style="width: 100%; overflow: hidden; min-height: 0;">
+    <!-- Main Workspace: Left Drawing Toolbar + Chart Viewport (70%) + Deeepr AI Panel (30%) -->
+    <div class="chart-terminal-workspace d-flex position-relative flex-grow-1">
 
-      <!-- Left Drawing Tool Rail -->
-      <app-drawing-toolbar
-        [activeTool]="activeTool"
-        [canUndo]="canUndo"
-        [canRedo]="canRedo"
-        (toolSelected)="onToolSelected($event)"
-        (undoTriggered)="onUndo()"
-        (redoTriggered)="onRedo()"
-        (clearAllTriggered)="onClearAll()">
-      </app-drawing-toolbar>
+      <!-- Left 70% Area: Drawing Rail + Chart Viewport -->
+      <div class="d-flex flex-grow-1 position-relative h-100" style="width: 70%; min-width: 0;">
+        <!-- Left Drawing Tool Rail -->
+        <app-drawing-toolbar
+          [activeTool]="activeTool"
+          [canUndo]="canUndo"
+          [canRedo]="canRedo"
+          (toolSelected)="onToolSelected($event)"
+          (undoTriggered)="onUndo()"
+          (redoTriggered)="onRedo()"
+          (clearAllTriggered)="onClearAll()">
+        </app-drawing-toolbar>
 
-      <!-- Center Chart Viewport -->
-      <div class="chart-viewport-wrapper flex-grow-1 position-relative h-100"
-           style="min-width: 0; overflow: hidden;"
-           (mousemove)="onChartViewportInteract()"
-           (mouseup)="onChartViewportInteract()"
-           (wheel)="onChartViewportInteract()">
-        <div #chartContainer class="lightweight-chart-container w-100 h-100 position-absolute top-0 start-0"></div>
+        <!-- Center Chart Viewport -->
+        <div class="chart-viewport-wrapper flex-grow-1 position-relative h-100"
+             style="min-width: 0; overflow: hidden;"
+             (mousemove)="onChartViewportInteract()"
+             (mouseup)="onChartViewportInteract()"
+             (wheel)="onChartViewportInteract()">
+          <div #chartContainer class="lightweight-chart-container w-100 h-100 position-absolute top-0 start-0"></div>
 
-        <!-- Drawing Overlay Canvas -->
-        <canvas #drawingCanvas
-                class="drawing-overlay-canvas"
-                [class.drawing-active]="activeTool !== 'cursor'"
-                [class.drawing-hovered]="activeTool === 'cursor' && isHoveringDrawing"
-                (mousedown)="onCanvasMouseDown($event)"
-                (mousemove)="onCanvasMouseMove($event)"
-                (mouseup)="onCanvasMouseUp()"
-                (contextmenu)="onChartContextMenu($event)"
-                (mouseleave)="onCanvasMouseUp()"></canvas>
+          <!-- Drawing Overlay Canvas -->
+          <canvas #drawingCanvas
+                  class="drawing-overlay-canvas"
+                  [class.drawing-active]="activeTool !== 'cursor'"
+                  [class.drawing-hovered]="activeTool === 'cursor' && isHoveringDrawing"
+                  (mousedown)="onCanvasMouseDown($event)"
+                  (mousemove)="onCanvasMouseMove($event)"
+                  (mouseup)="onCanvasMouseUp()"
+                  (contextmenu)="onChartContextMenu($event)"
+                  (mouseleave)="onCanvasMouseUp()"></canvas>
 
-        <!-- TradingView Top-Left Legend + Live Price Strip -->
-        <div class="position-absolute top-0 start-0 m-2 font-mono d-flex flex-column gap-1"
-             style="z-index: 65; pointer-events: none;">
-          <div class="d-flex flex-wrap align-items-center gap-2 px-2 py-1 rounded"
-               style="background: rgba(11, 14, 20, 0.78); border: 1px solid rgba(255,255,255,0.06); font-size: 0.75rem;">
-            <strong class="text-white">{{ selectedSymbol }} &middot; {{ selectedTimeframe }} &middot; Delta Exchange India</strong>
-            <span *ngIf="liveStreamStatus === 'LIVE'" class="badge py-0 px-1" style="background: rgba(8, 153, 129, 0.2); color: #089981; font-size: 0.62rem;">
-              ● LIVE
-            </span>
-            <ng-container *ngIf="currentOHLC">
-              <span class="text-secondary">O <span class="text-light">{{ currentOHLC.open | number:'1.2-2' }}</span></span>
-              <span class="text-secondary">H <span style="color: #089981;">{{ currentOHLC.high | number:'1.2-2' }}</span></span>
-              <span class="text-secondary">L <span style="color: #F23645;">{{ currentOHLC.low | number:'1.2-2' }}</span></span>
-              <span class="text-secondary">C <span class="text-white fw-bold">{{ currentOHLC.close | number:'1.2-2' }}</span></span>
+          <!-- TradingView Top-Left Legend + Live Price Strip -->
+          <div class="position-absolute top-0 start-0 m-2 font-mono d-flex flex-column gap-1"
+               style="z-index: 65; pointer-events: none;">
+            <div class="d-flex flex-wrap align-items-center gap-2 px-2 py-1 rounded"
+                 style="background: rgba(11, 14, 20, 0.78); border: 1px solid rgba(255,255,255,0.06); font-size: 0.75rem;">
+              <strong class="text-white">{{ selectedSymbol }} &middot; {{ selectedTimeframe }} &middot; Delta Exchange India</strong>
+              <span *ngIf="liveStreamStatus === 'LIVE'" class="badge py-0 px-1" style="background: rgba(8, 153, 129, 0.2); color: #089981; font-size: 0.62rem;">
+                ● LIVE
+              </span>
+              <ng-container *ngIf="currentOHLC">
+                <span class="text-secondary">O <span class="text-light">{{ currentOHLC.open | number:'1.2-2' }}</span></span>
+                <span class="text-secondary">H <span style="color: #089981;">{{ currentOHLC.high | number:'1.2-2' }}</span></span>
+                <span class="text-secondary">L <span style="color: #F23645;">{{ currentOHLC.low | number:'1.2-2' }}</span></span>
+                <span class="text-secondary">C <span class="text-white fw-bold">{{ currentOHLC.close | number:'1.2-2' }}</span></span>
+              </ng-container>
+            </div>
+
+            <!-- Compact Live Price Pill (TradingView-style Bid/Ask readout) -->
+            <div *ngIf="currentOHLC" class="d-inline-flex align-items-center gap-1" style="width: fit-content;">
+              <span class="px-2 py-1 rounded fw-bold text-white" style="background: #F23645; font-size: 0.72rem; line-height: 1.1;">
+                {{ currentOHLC.close | number:'1.2-2' }}
+              </span>
+              <span class="text-secondary" style="font-size: 0.64rem;">USD</span>
+              <span class="px-2 py-1 rounded fw-bold text-white" style="background: #2962FF; font-size: 0.72rem; line-height: 1.1;">
+                {{ currentOHLC.close | number:'1.2-2' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Floating Drawing Properties Toolbar -->
+          <app-drawing-properties *ngIf="selectedItem"
+                                  [selectedItem]="selectedItem"
+                                  (propertyChanged)="onDrawingPropertyChanged()"
+                                  (deleteRequested)="deleteSelectedDrawing()"
+                                  (duplicateRequested)="duplicateSelectedDrawing()"
+                                  (flipDirectionRequested)="flipPositionDirection()"
+                                  (lockToggled)="onDrawingPropertyChanged()"
+                                  (closeRequested)="deselectDrawing()"></app-drawing-properties>
+
+          <!-- Settings & Indicators Panel -->
+          <div *ngIf="showSettingsPanel"
+               class="position-absolute top-0 end-0 m-2 shadow-lg"
+               style="z-index: 10025; width: 340px; max-height: calc(100% - 16px); overflow-y: auto;">
+            <app-chart-settings
+              [settings]="chartSettings"
+              (settingsChanged)="onSettingsChanged($event)"
+              (closePanel)="showSettingsPanel = false">
+            </app-chart-settings>
+          </div>
+
+          <!-- Right-Click Context Menu -->
+          <div class="tv-chart-context-menu shadow-lg font-mono position-absolute"
+               *ngIf="isContextMenuOpen"
+               [style.left.px]="contextMenuPos.x"
+               [style.top.px]="contextMenuPos.y"
+               style="z-index: 10020; min-width: 220px; background: #1E222D; border: 1px solid #2A2E39; border-radius: 6px; padding: 4px 0;">
+            <div class="px-3 py-1 border-bottom border-secondary small text-muted font-mono d-flex justify-content-between align-items-center">
+              <span>Price Level</span>
+              <strong class="text-white">${{ contextMenuFormattedPrice }}</strong>
+            </div>
+            <button type="button" class="btn btn-sm text-start w-100 text-white px-3 py-1 border-0 d-flex align-items-center gap-2 context-menu-item"
+                    (click)="onContextMenuAddHorizontalLine()">
+              <i class="bi bi-dash-lg text-info"></i> Add Horizontal Line
+            </button>
+            <button type="button" class="btn btn-sm text-start w-100 text-white px-3 py-1 border-0 d-flex align-items-center gap-2 context-menu-item"
+                    (click)="onContextMenuCopyPrice()">
+              <i class="bi bi-clipboard text-light"></i> Copy Price (${{ contextMenuFormattedPrice }})
+            </button>
+            <div class="dropdown-divider border-secondary my-1"></div>
+            <button type="button" class="btn btn-sm text-start w-100 text-secondary px-3 py-1 border-0 d-flex align-items-center gap-2 context-menu-item"
+                    (click)="resetView(); isContextMenuOpen = false;">
+              <i class="bi bi-arrow-counterclockwise"></i> Reset View
+            </button>
+          </div>
+
+          <!-- Bottom-Left Quick Layer / Drawing Visibility Toggles -->
+          <div class="position-absolute d-flex align-items-center gap-1 p-1 rounded font-mono"
+               style="bottom: 10px; left: 10px; background: rgba(11, 14, 20, 0.85); border: 1px solid #1F2430; z-index: 70;">
+            <button type="button" class="btn btn-xs py-0 px-2 rounded border-0"
+                    [ngClass]="showPositionOverlay ? 'text-success fw-bold' : 'text-secondary'"
+                    style="font-size: 0.68rem;"
+                    (click)="toggleOverlayLayer('positions')"
+                    title="Show/Hide Live Delta Position &amp; Order Lines">
+              <i class="bi bi-tag-fill me-1"></i>Positions ({{ matchingLiveDeltaPositions.length }})
+            </button>
+            <button type="button" class="btn btn-xs py-0 px-2 rounded border-0"
+                    [ngClass]="showDrawings ? 'text-info fw-bold' : 'text-secondary'"
+                    style="font-size: 0.68rem;"
+                    (click)="toggleDrawingsVisibility()"
+                    title="Show/Hide Drawings">
+              <i class="bi" [ngClass]="showDrawings ? 'bi-eye' : 'bi-eye-slash'"></i>
+            </button>
+          </div>
+
+          <!-- On-Chart TradingView-Style Right-Aligned Position & TP/SL Order Pills -->
+          <div class="chart-position-overlay-items position-absolute top-0 start-0 w-100 h-100"
+               *ngIf="showPositionOverlay || (showAiTargetLines && aiTradePlan)"
+               style="pointer-events: none; z-index: 64;">
+
+            <!-- AI Suggested SL / TP1 / TP2 / TP3 / MAX Floating Pills -->
+            <ng-container *ngIf="showAiTargetLines && aiTradePlan">
+              <div *ngIf="aiTradePlan.ExtendedTarget && getPositionPixelTop(aiTradePlan.ExtendedTarget) !== null"
+                   class="position-absolute d-flex align-items-center shadow font-mono"
+                   [style.top.px]="getPositionPixelTop(aiTradePlan.ExtendedTarget)"
+                   style="right: 215px; pointer-events: auto; height: 20px; border-radius: 4px; overflow: hidden; background: #0B0E14; border: 1px solid #A78BFA; font-size: 0.65rem;">
+                <span class="px-2 fw-bold" style="color: #A78BFA;">AI MAX</span>
+                <span *ngIf="getAiProjectedPnl(aiTradePlan.ExtendedTarget) !== null"
+                      class="px-2 fw-bold text-light border-start border-secondary">
+                  {{ (getAiProjectedPnl(aiTradePlan.ExtendedTarget) || 0) >= 0 ? '+' : '-' }}{{ getAiCurrencySymbol() }}{{ ((getAiProjectedPnl(aiTradePlan.ExtendedTarget) || 0) < 0 ? -(getAiProjectedPnl(aiTradePlan.ExtendedTarget) || 0) : (getAiProjectedPnl(aiTradePlan.ExtendedTarget) || 0)) | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <div *ngIf="aiTradePlan.SuggestedTp3 && getPositionPixelTop(aiTradePlan.SuggestedTp3) !== null"
+                   class="position-absolute d-flex align-items-center shadow font-mono"
+                   [style.top.px]="getPositionPixelTop(aiTradePlan.SuggestedTp3)"
+                   style="right: 215px; pointer-events: auto; height: 20px; border-radius: 4px; overflow: hidden; background: #0B0E14; border: 1px solid #34D399; font-size: 0.65rem;">
+                <span class="px-2 fw-bold" style="color: #34D399;">AI TP3 &middot; {{ aiTradePlan.RemainingRunnerPercent || 30 }}%</span>
+                <span *ngIf="getAiProjectedPnl(aiTradePlan.SuggestedTp3) !== null"
+                      class="px-2 fw-bold text-light border-start border-secondary">
+                  {{ (getAiProjectedPnl(aiTradePlan.SuggestedTp3) || 0) >= 0 ? '+' : '-' }}{{ getAiCurrencySymbol() }}{{ ((getAiProjectedPnl(aiTradePlan.SuggestedTp3) || 0) < 0 ? -(getAiProjectedPnl(aiTradePlan.SuggestedTp3) || 0) : (getAiProjectedPnl(aiTradePlan.SuggestedTp3) || 0)) | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <div *ngIf="getPositionPixelTop(aiTradePlan.SuggestedTp2) !== null"
+                   class="position-absolute d-flex align-items-center shadow font-mono"
+                   [style.top.px]="getPositionPixelTop(aiTradePlan.SuggestedTp2)"
+                   style="right: 215px; pointer-events: auto; height: 20px; border-radius: 4px; overflow: hidden; background: #0B0E14; border: 1px solid #10B981; font-size: 0.65rem;">
+                <span class="px-2 fw-bold text-success">AI TP2 &middot; {{ aiTradePlan.Tp2ClosePercent || 30 }}%</span>
+                <span *ngIf="getAiProjectedPnl(aiTradePlan.SuggestedTp2) !== null"
+                      class="px-2 fw-bold text-light border-start border-secondary">
+                  {{ (getAiProjectedPnl(aiTradePlan.SuggestedTp2) || 0) >= 0 ? '+' : '-' }}{{ getAiCurrencySymbol() }}{{ ((getAiProjectedPnl(aiTradePlan.SuggestedTp2) || 0) < 0 ? -(getAiProjectedPnl(aiTradePlan.SuggestedTp2) || 0) : (getAiProjectedPnl(aiTradePlan.SuggestedTp2) || 0)) | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <div *ngIf="getPositionPixelTop(aiTradePlan.SuggestedTp1) !== null"
+                   class="position-absolute d-flex align-items-center shadow font-mono"
+                   [style.top.px]="getPositionPixelTop(aiTradePlan.SuggestedTp1)"
+                   style="right: 215px; pointer-events: auto; height: 20px; border-radius: 4px; overflow: hidden; background: #0B0E14; border: 1px solid #22D3EE; font-size: 0.65rem;">
+                <span class="px-2 fw-bold text-info">AI TP1 &middot; {{ aiTradePlan.Tp1ClosePercent || 40 }}%</span>
+                <span *ngIf="getAiProjectedPnl(aiTradePlan.SuggestedTp1) !== null"
+                      class="px-2 fw-bold text-light border-start border-secondary">
+                  {{ (getAiProjectedPnl(aiTradePlan.SuggestedTp1) || 0) >= 0 ? '+' : '-' }}{{ getAiCurrencySymbol() }}{{ ((getAiProjectedPnl(aiTradePlan.SuggestedTp1) || 0) < 0 ? -(getAiProjectedPnl(aiTradePlan.SuggestedTp1) || 0) : (getAiProjectedPnl(aiTradePlan.SuggestedTp1) || 0)) | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <div *ngIf="getPositionPixelTop(aiTradePlan.SuggestedSl) !== null"
+                   class="position-absolute d-flex align-items-center shadow font-mono"
+                   [style.top.px]="getPositionPixelTop(aiTradePlan.SuggestedSl)"
+                   style="right: 215px; pointer-events: auto; height: 20px; border-radius: 4px; overflow: hidden; background: #0B0E14; border: 1px solid #FB7185; font-size: 0.65rem;">
+                <span class="px-2 fw-bold" style="color: #FB7185;">AI SL</span>
+                <span *ngIf="getAiProjectedPnl(aiTradePlan.SuggestedSl) !== null"
+                      class="px-2 fw-bold text-light border-start border-secondary">
+                  {{ (getAiProjectedPnl(aiTradePlan.SuggestedSl) || 0) >= 0 ? '+' : '-' }}{{ getAiCurrencySymbol() }}{{ ((getAiProjectedPnl(aiTradePlan.SuggestedSl) || 0) < 0 ? -(getAiProjectedPnl(aiTradePlan.SuggestedSl) || 0) : (getAiProjectedPnl(aiTradePlan.SuggestedSl) || 0)) | number:'1.2-2' }}
+                </span>
+              </div>
+            </ng-container>
+
+            <!-- Entry Position Pills -->
+            <ng-container *ngFor="let dpos of matchingLiveDeltaPositions">
+              <div *ngIf="getPositionPixelTop(dpos.EntryPrice) !== null"
+                   class="position-absolute d-flex align-items-center shadow font-mono"
+                   [style.top.px]="getPositionPixelTop(dpos.EntryPrice)"
+                   style="right: 72px; pointer-events: auto; height: 22px; border-radius: 4px; overflow: hidden; font-size: 0.7rem; background: #0B0E14;"
+                   [style.border]="dpos.Side === 'LONG' ? '1px solid #2962FF' : '1px solid #F23645'">
+                <span class="px-2 fw-bold text-white h-100 d-flex align-items-center"
+                      [style.background]="dpos.Side === 'LONG' ? '#2962FF' : '#F23645'">
+                  {{ dpos.AbsSize }}
+                </span>
+                <span class="px-2 fw-bold h-100 d-flex align-items-center"
+                      style="background: #131722;"
+                      [style.color]="dpos.UnrealizedPnl >= 0 ? '#089981' : '#F23645'">
+                  {{ dpos.UnrealizedPnl >= 0 ? '+' : '-' }}{{ dpos.Currency === 'INR' ? '₹' : '$' }}{{ (dpos.UnrealizedPnl < 0 ? -dpos.UnrealizedPnl : dpos.UnrealizedPnl) | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <!-- Liquidation Tag -->
+              <div *ngIf="dpos.LiquidationPrice && getPositionPixelTop(dpos.LiquidationPrice) !== null"
+                   class="position-absolute d-flex align-items-center shadow font-mono"
+                   [style.top.px]="getPositionPixelTop(dpos.LiquidationPrice)"
+                   style="right: 72px; pointer-events: auto; height: 20px; border-radius: 4px; background: #131722; border: 1px solid rgba(226,232,240,0.4); font-size: 0.65rem;">
+                <span class="px-2 text-light">LIQ {{ dpos.LiquidationDistancePercent | number:'1.1-1' }}%</span>
+              </div>
+            </ng-container>
+
+            <!-- Active TP / SL / Limit Order Pills -->
+            <ng-container *ngFor="let ord of matchingLiveDeltaOrders">
+              <div *ngIf="getPositionPixelTop(ord.Price) !== null"
+                   class="position-absolute d-flex align-items-center shadow font-mono"
+                   [style.top.px]="getPositionPixelTop(ord.Price)"
+                   style="right: 72px; pointer-events: auto; height: 21px; border-radius: 4px; overflow: hidden; background: #0B0E14; font-size: 0.68rem;"
+                   [style.border]="ord.Category === 'TP' ? '1px solid #089981' : '1px solid #F59E0B'">
+                <span class="px-2 fw-bold h-100 d-flex align-items-center"
+                      style="background: #131722;"
+                      [style.color]="ord.Category === 'TP' ? '#089981' : '#F59E0B'">
+                  {{ ord.Category || 'ORD' }} &middot; {{ ord.Size }}
+                </span>
+                <span *ngIf="getProjectedOrderPnl(ord) !== null"
+                      class="px-2 fw-bold h-100 d-flex align-items-center border-start border-secondary"
+                      style="background: #0B0E14;"
+                      [style.color]="(getProjectedOrderPnl(ord) || 0) >= 0 ? '#089981' : '#F23645'">
+                  {{ (getProjectedOrderPnl(ord) || 0) >= 0 ? '+' : '-' }}{{ getOrderCurrencySymbol(ord) }}{{ ((getProjectedOrderPnl(ord) || 0) < 0 ? -(getProjectedOrderPnl(ord) || 0) : (getProjectedOrderPnl(ord) || 0)) | number:'1.2-2' }}
+                </span>
+                <span *ngIf="getProjectedOrderPnl(ord) === null"
+                      class="px-2 text-light h-100 d-flex align-items-center">
+                  {{ ord.Price | number:'1.2-2' }}
+                </span>
+              </div>
             </ng-container>
           </div>
 
-          <!-- Compact Live Price Pill (TradingView-style Bid/Ask readout) -->
-          <div *ngIf="currentOHLC" class="d-inline-flex align-items-center gap-1" style="width: fit-content;">
-            <span class="px-2 py-1 rounded fw-bold text-white" style="background: #F23645; font-size: 0.72rem; line-height: 1.1;">
-              {{ currentOHLC.close | number:'1.2-2' }}
-            </span>
-            <span class="text-secondary" style="font-size: 0.64rem;">USD</span>
-            <span class="px-2 py-1 rounded fw-bold text-white" style="background: #2962FF; font-size: 0.72rem; line-height: 1.1;">
-              {{ currentOHLC.close | number:'1.2-2' }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Floating Drawing Properties Toolbar -->
-        <app-drawing-properties *ngIf="selectedItem"
-                                [selectedItem]="selectedItem"
-                                (propertyChanged)="onDrawingPropertyChanged()"
-                                (deleteRequested)="deleteSelectedDrawing()"
-                                (duplicateRequested)="duplicateSelectedDrawing()"
-                                (flipDirectionRequested)="flipPositionDirection()"
-                                (lockToggled)="onDrawingPropertyChanged()"
-                                (closeRequested)="deselectDrawing()"></app-drawing-properties>
-
-        <!-- Settings & Indicators Panel -->
-        <div *ngIf="showSettingsPanel"
-             class="position-absolute top-0 end-0 m-2 shadow-lg"
-             style="z-index: 10025; width: 340px; max-height: calc(100% - 16px); overflow-y: auto;">
-          <app-chart-settings
-            [settings]="chartSettings"
-            (settingsChanged)="onSettingsChanged($event)"
-            (closePanel)="showSettingsPanel = false">
-          </app-chart-settings>
-        </div>
-
-        <!-- Right-Click Context Menu -->
-        <div class="tv-chart-context-menu shadow-lg font-mono position-absolute"
-             *ngIf="isContextMenuOpen"
-             [style.left.px]="contextMenuPos.x"
-             [style.top.px]="contextMenuPos.y"
-             style="z-index: 10020; min-width: 220px; background: #1E222D; border: 1px solid #2A2E39; border-radius: 6px; padding: 4px 0;">
-          <div class="px-3 py-1 border-bottom border-secondary small text-muted font-mono d-flex justify-content-between align-items-center">
-            <span>Price Level</span>
-            <strong class="text-white">${{ contextMenuFormattedPrice }}</strong>
-          </div>
-          <button type="button" class="btn btn-sm text-start w-100 text-white px-3 py-1 border-0 d-flex align-items-center gap-2 context-menu-item"
-                  (click)="onContextMenuAddHorizontalLine()">
-            <i class="bi bi-dash-lg text-info"></i> Add Horizontal Line
-          </button>
-          <button type="button" class="btn btn-sm text-start w-100 text-white px-3 py-1 border-0 d-flex align-items-center gap-2 context-menu-item"
-                  (click)="onContextMenuCopyPrice()">
-            <i class="bi bi-clipboard text-light"></i> Copy Price (${{ contextMenuFormattedPrice }})
-          </button>
-          <div class="dropdown-divider border-secondary my-1"></div>
-          <button type="button" class="btn btn-sm text-start w-100 text-secondary px-3 py-1 border-0 d-flex align-items-center gap-2 context-menu-item"
-                  (click)="resetView(); isContextMenuOpen = false;">
-            <i class="bi bi-arrow-counterclockwise"></i> Reset View
-          </button>
-        </div>
-
-        <!-- Bottom-Left Quick Layer / Drawing Visibility Toggles -->
-        <div class="position-absolute d-flex align-items-center gap-1 p-1 rounded font-mono"
-             style="bottom: 10px; left: 10px; background: rgba(11, 14, 20, 0.85); border: 1px solid #1F2430; z-index: 70;">
-          <button type="button" class="btn btn-xs py-0 px-2 rounded border-0"
-                  [ngClass]="showPositionOverlay ? 'text-success fw-bold' : 'text-secondary'"
-                  style="font-size: 0.68rem;"
-                  (click)="toggleOverlayLayer('positions')"
-                  title="Show/Hide Live Delta Position &amp; Order Lines">
-            <i class="bi bi-tag-fill me-1"></i>Positions ({{ matchingLiveDeltaPositions.length }})
-          </button>
-          <button type="button" class="btn btn-xs py-0 px-2 rounded border-0"
-                  [ngClass]="showDrawings ? 'text-info fw-bold' : 'text-secondary'"
-                  style="font-size: 0.68rem;"
-                  (click)="toggleDrawingsVisibility()"
-                  title="Show/Hide Drawings">
-            <i class="bi" [ngClass]="showDrawings ? 'bi-eye' : 'bi-eye-slash'"></i>
-          </button>
-        </div>
-
-        <!-- On-Chart TradingView-Style Right-Aligned Position & TP/SL Order Pills -->
-        <div class="chart-position-overlay-items position-absolute top-0 start-0 w-100 h-100"
-             *ngIf="showPositionOverlay || (showAiTargetLines && aiTradePlan)"
-             style="pointer-events: none; z-index: 64;">
-
-          <!-- AI Suggested SL / TP1 / TP2 / TP3 / MAX Floating Pills (left-offset so they never collide with Delta pills) -->
-          <ng-container *ngIf="showAiTargetLines && aiTradePlan">
-            <div *ngIf="aiTradePlan.ExtendedTarget && getPositionPixelTop(aiTradePlan.ExtendedTarget) !== null"
-                 class="position-absolute d-flex align-items-center shadow font-mono"
-                 [style.top.px]="getPositionPixelTop(aiTradePlan.ExtendedTarget)"
-                 style="right: 215px; pointer-events: auto; height: 20px; border-radius: 4px; overflow: hidden; background: #0B0E14; border: 1px solid #A78BFA; font-size: 0.65rem;">
-              <span class="px-2 fw-bold" style="color: #A78BFA;">AI MAX</span>
-              <span *ngIf="getAiProjectedPnl(aiTradePlan.ExtendedTarget) !== null"
-                    class="px-2 fw-bold text-light border-start border-secondary">
-                {{ (getAiProjectedPnl(aiTradePlan.ExtendedTarget) || 0) >= 0 ? '+' : '-' }}{{ getAiCurrencySymbol() }}{{ ((getAiProjectedPnl(aiTradePlan.ExtendedTarget) || 0) < 0 ? -(getAiProjectedPnl(aiTradePlan.ExtendedTarget) || 0) : (getAiProjectedPnl(aiTradePlan.ExtendedTarget) || 0)) | number:'1.2-2' }}
-              </span>
-            </div>
-
-            <div *ngIf="aiTradePlan.SuggestedTp3 && getPositionPixelTop(aiTradePlan.SuggestedTp3) !== null"
-                 class="position-absolute d-flex align-items-center shadow font-mono"
-                 [style.top.px]="getPositionPixelTop(aiTradePlan.SuggestedTp3)"
-                 style="right: 215px; pointer-events: auto; height: 20px; border-radius: 4px; overflow: hidden; background: #0B0E14; border: 1px solid #34D399; font-size: 0.65rem;">
-              <span class="px-2 fw-bold" style="color: #34D399;">AI TP3 &middot; {{ aiTradePlan.RemainingRunnerPercent || 30 }}%</span>
-              <span *ngIf="getAiProjectedPnl(aiTradePlan.SuggestedTp3) !== null"
-                    class="px-2 fw-bold text-light border-start border-secondary">
-                {{ (getAiProjectedPnl(aiTradePlan.SuggestedTp3) || 0) >= 0 ? '+' : '-' }}{{ getAiCurrencySymbol() }}{{ ((getAiProjectedPnl(aiTradePlan.SuggestedTp3) || 0) < 0 ? -(getAiProjectedPnl(aiTradePlan.SuggestedTp3) || 0) : (getAiProjectedPnl(aiTradePlan.SuggestedTp3) || 0)) | number:'1.2-2' }}
-              </span>
-            </div>
-
-            <div *ngIf="getPositionPixelTop(aiTradePlan.SuggestedTp2) !== null"
-                 class="position-absolute d-flex align-items-center shadow font-mono"
-                 [style.top.px]="getPositionPixelTop(aiTradePlan.SuggestedTp2)"
-                 style="right: 215px; pointer-events: auto; height: 20px; border-radius: 4px; overflow: hidden; background: #0B0E14; border: 1px solid #10B981; font-size: 0.65rem;">
-              <span class="px-2 fw-bold text-success">AI TP2 &middot; {{ aiTradePlan.Tp2ClosePercent || 30 }}%</span>
-              <span *ngIf="getAiProjectedPnl(aiTradePlan.SuggestedTp2) !== null"
-                    class="px-2 fw-bold text-light border-start border-secondary">
-                {{ (getAiProjectedPnl(aiTradePlan.SuggestedTp2) || 0) >= 0 ? '+' : '-' }}{{ getAiCurrencySymbol() }}{{ ((getAiProjectedPnl(aiTradePlan.SuggestedTp2) || 0) < 0 ? -(getAiProjectedPnl(aiTradePlan.SuggestedTp2) || 0) : (getAiProjectedPnl(aiTradePlan.SuggestedTp2) || 0)) | number:'1.2-2' }}
-              </span>
-            </div>
-
-            <div *ngIf="getPositionPixelTop(aiTradePlan.SuggestedTp1) !== null"
-                 class="position-absolute d-flex align-items-center shadow font-mono"
-                 [style.top.px]="getPositionPixelTop(aiTradePlan.SuggestedTp1)"
-                 style="right: 215px; pointer-events: auto; height: 20px; border-radius: 4px; overflow: hidden; background: #0B0E14; border: 1px solid #22D3EE; font-size: 0.65rem;">
-              <span class="px-2 fw-bold text-info">AI TP1 &middot; {{ aiTradePlan.Tp1ClosePercent || 40 }}%</span>
-              <span *ngIf="getAiProjectedPnl(aiTradePlan.SuggestedTp1) !== null"
-                    class="px-2 fw-bold text-light border-start border-secondary">
-                {{ (getAiProjectedPnl(aiTradePlan.SuggestedTp1) || 0) >= 0 ? '+' : '-' }}{{ getAiCurrencySymbol() }}{{ ((getAiProjectedPnl(aiTradePlan.SuggestedTp1) || 0) < 0 ? -(getAiProjectedPnl(aiTradePlan.SuggestedTp1) || 0) : (getAiProjectedPnl(aiTradePlan.SuggestedTp1) || 0)) | number:'1.2-2' }}
-              </span>
-            </div>
-
-            <div *ngIf="getPositionPixelTop(aiTradePlan.SuggestedSl) !== null"
-                 class="position-absolute d-flex align-items-center shadow font-mono"
-                 [style.top.px]="getPositionPixelTop(aiTradePlan.SuggestedSl)"
-                 style="right: 215px; pointer-events: auto; height: 20px; border-radius: 4px; overflow: hidden; background: #0B0E14; border: 1px solid #FB7185; font-size: 0.65rem;">
-              <span class="px-2 fw-bold" style="color: #FB7185;">AI SL</span>
-              <span *ngIf="getAiProjectedPnl(aiTradePlan.SuggestedSl) !== null"
-                    class="px-2 fw-bold text-light border-start border-secondary">
-                {{ (getAiProjectedPnl(aiTradePlan.SuggestedSl) || 0) >= 0 ? '+' : '-' }}{{ getAiCurrencySymbol() }}{{ ((getAiProjectedPnl(aiTradePlan.SuggestedSl) || 0) < 0 ? -(getAiProjectedPnl(aiTradePlan.SuggestedSl) || 0) : (getAiProjectedPnl(aiTradePlan.SuggestedSl) || 0)) | number:'1.2-2' }}
-              </span>
-            </div>
-          </ng-container>
-
-          <!-- Entry Position Pills (e.g., [ 30 | +3.83 USD ]) -->
-          <ng-container *ngFor="let dpos of matchingLiveDeltaPositions">
-            <div *ngIf="getPositionPixelTop(dpos.EntryPrice) !== null"
-                 class="position-absolute d-flex align-items-center shadow font-mono"
-                 [style.top.px]="getPositionPixelTop(dpos.EntryPrice)"
-                 style="right: 72px; pointer-events: auto; height: 22px; border-radius: 4px; overflow: hidden; font-size: 0.7rem; background: #0B0E14;"
-                 [style.border]="dpos.Side === 'LONG' ? '1px solid #2962FF' : '1px solid #F23645'">
-              <span class="px-2 fw-bold text-white h-100 d-flex align-items-center"
-                    [style.background]="dpos.Side === 'LONG' ? '#2962FF' : '#F23645'">
-                {{ dpos.AbsSize }}
-              </span>
-              <span class="px-2 fw-bold h-100 d-flex align-items-center"
-                    style="background: #131722;"
-                    [style.color]="dpos.UnrealizedPnl >= 0 ? '#089981' : '#F23645'">
-                {{ dpos.UnrealizedPnl >= 0 ? '+' : '-' }}{{ dpos.Currency === 'INR' ? '₹' : '$' }}{{ (dpos.UnrealizedPnl < 0 ? -dpos.UnrealizedPnl : dpos.UnrealizedPnl) | number:'1.2-2' }}
-              </span>
-            </div>
-
-            <!-- Liquidation Tag -->
-            <div *ngIf="dpos.LiquidationPrice && getPositionPixelTop(dpos.LiquidationPrice) !== null"
-                 class="position-absolute d-flex align-items-center shadow font-mono"
-                 [style.top.px]="getPositionPixelTop(dpos.LiquidationPrice)"
-                 style="right: 72px; pointer-events: auto; height: 20px; border-radius: 4px; background: #131722; border: 1px solid rgba(226,232,240,0.4); font-size: 0.65rem;">
-              <span class="px-2 text-light">LIQ {{ dpos.LiquidationDistancePercent | number:'1.1-1' }}%</span>
-            </div>
-          </ng-container>
-
-          <!-- Active TP / SL / Limit Order Pills (e.g., [ TP · 30 | +₹497.25 ], [ SL · 30 | +₹233.75 ]) -->
-          <ng-container *ngFor="let ord of matchingLiveDeltaOrders">
-            <div *ngIf="getPositionPixelTop(ord.Price) !== null"
-                 class="position-absolute d-flex align-items-center shadow font-mono"
-                 [style.top.px]="getPositionPixelTop(ord.Price)"
-                 style="right: 72px; pointer-events: auto; height: 21px; border-radius: 4px; overflow: hidden; background: #0B0E14; font-size: 0.68rem;"
-                 [style.border]="ord.Category === 'TP' ? '1px solid #089981' : '1px solid #F59E0B'">
-              <span class="px-2 fw-bold h-100 d-flex align-items-center"
-                    style="background: #131722;"
-                    [style.color]="ord.Category === 'TP' ? '#089981' : '#F59E0B'">
-                {{ ord.Category || 'ORD' }} &middot; {{ ord.Size }}
-              </span>
-              <span *ngIf="getProjectedOrderPnl(ord) !== null"
-                    class="px-2 fw-bold h-100 d-flex align-items-center border-start border-secondary"
-                    style="background: #0B0E14;"
-                    [style.color]="(getProjectedOrderPnl(ord) || 0) >= 0 ? '#089981' : '#F23645'">
-                {{ (getProjectedOrderPnl(ord) || 0) >= 0 ? '+' : '-' }}{{ getOrderCurrencySymbol(ord) }}{{ ((getProjectedOrderPnl(ord) || 0) < 0 ? -(getProjectedOrderPnl(ord) || 0) : (getProjectedOrderPnl(ord) || 0)) | number:'1.2-2' }}
-              </span>
-              <span *ngIf="getProjectedOrderPnl(ord) === null"
-                    class="px-2 text-light h-100 d-flex align-items-center">
-                {{ ord.Price | number:'1.2-2' }}
-              </span>
-            </div>
-          </ng-container>
-        </div>
-
-        <!-- Non-Blocking Live AI SL / TP1 / TP2 / TP3 / Max Monitor Card -->
-        <div *ngIf="showAiPlanPanel"
-             class="position-absolute rounded shadow-lg font-mono p-2"
-             style="bottom: 44px; left: 10px; z-index: 75; width: 355px; max-width: calc(100% - 20px); background: rgba(11, 14, 20, 0.95); border: 1px solid rgba(34, 211, 238, 0.35); backdrop-filter: blur(8px); font-size: 0.72rem;">
-          <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom border-secondary" style="border-color: #1F2430 !important;">
-            <div class="d-flex align-items-center gap-2">
-              <span class="badge py-0 px-2"
-                    [ngClass]="aiLiveState === 'EXIT_NOW' ? 'bg-danger text-white' : (aiLiveState === 'PARTIAL_BOOK' ? 'bg-warning text-dark' : (aiLiveState === 'TRAIL_SL' ? 'bg-info text-dark' : 'bg-success text-dark'))"
-                    style="font-size: 0.62rem;">
-                {{ aiLiveActionLabel }}
-              </span>
-              <strong class="text-white">{{ aiTradePlan?.Symbol || selectedSymbol }} {{ aiTradePlan?.Side || '' }}</strong>
-            </div>
-            <div class="d-flex align-items-center gap-1">
-              <button type="button" class="btn btn-xs text-info p-0 px-1" (click)="fetchLiveAiTradePlan(true)" [disabled]="aiPlanLoading" title="Re-analyze Now">
-                <i class="bi bi-arrow-clockwise" [class.spin]="aiPlanLoading"></i>
+          <!-- Empty Candle Data Fallback Banner -->
+          <div *ngIf="!hasCandleData && !isLoading"
+               class="position-absolute top-50 start-50 translate-middle p-4 rounded shadow-lg text-center font-mono"
+               style="z-index: 80; background: rgba(11, 14, 20, 0.95); border: 1px solid #1F2430; max-width: 440px;">
+            <i class="bi bi-graph-up text-info fs-2 mb-2 d-block"></i>
+            <h6 class="text-white fw-bold mb-1">No Historical Candles Loaded for {{ selectedSymbol }}</h6>
+            <p class="small text-muted mb-3">{{ apiStatusDetail }} Import an MT5 CSV, start Live Stream, or load sample candles.</p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+              <button type="button" class="btn btn-sm btn-outline-info" (click)="retryLoadMarketData()">
+                <i class="bi bi-arrow-clockwise me-1"></i>Retry API
               </button>
-              <button type="button" class="btn btn-xs text-secondary p-0 px-1" (click)="toggleAiTargetLines()" title="Show/Hide AI Lines on Chart">
-                <i class="bi" [ngClass]="showAiTargetLines ? 'bi-eye' : 'bi-eye-slash'"></i>
-              </button>
-              <button type="button" class="btn btn-xs p-0 px-1" [ngClass]="showAiSmcOverlays ? 'text-info' : 'text-secondary'" (click)="toggleAiSmcOverlays()" title="Toggle SMC FVG/OB/Liquidity & Invalidation Chart Overlays">
-                <i class="bi bi-layers"></i>
-              </button>
-              <button type="button" class="btn btn-xs text-secondary p-0 px-1" (click)="showAiPlanPanel = false" title="Minimize Card (Monitor Stays On)">
-                <i class="bi bi-dash-lg"></i>
-              </button>
-              <button type="button" class="btn btn-xs text-danger p-0 px-1" (click)="stopAiMonitor()" title="Close &amp; Turn Off AI Monitor">
-                <i class="bi bi-x-lg"></i>
+              <button type="button" class="btn btn-sm btn-primary" (click)="loadSampleArchive()">
+                <i class="bi bi-database me-1"></i>Load Sample Candles
               </button>
             </div>
-          </div>
-
-          <div *ngIf="aiPlanLoading && !aiTradePlan" class="text-info py-2 text-center">
-            Analyzing candle structure &amp; position...
-          </div>
-
-          <ng-container *ngIf="aiTradePlan">
-            <!-- Live Verdict Ticker -->
-            <div class="px-2 py-1 rounded mb-2"
-                 [style.background]="aiLiveState === 'EXIT_NOW' ? 'rgba(242, 54, 69, 0.14)' : (aiLiveState === 'PARTIAL_BOOK' ? 'rgba(245, 158, 11, 0.12)' : 'rgba(8, 153, 129, 0.12)')"
-                 [style.border]="aiLiveState === 'EXIT_NOW' ? '1px solid rgba(242, 54, 69, 0.45)' : (aiLiveState === 'PARTIAL_BOOK' ? '1px solid rgba(245, 158, 11, 0.4)' : '1px solid rgba(8, 153, 129, 0.4)')"
-                 style="font-size: 0.69rem; line-height: 1.35;">
-              <strong [ngClass]="aiLiveState === 'EXIT_NOW' ? 'text-danger' : (aiLiveState === 'PARTIAL_BOOK' ? 'text-warning' : 'text-success')">
-                <i class="bi bi-broadcast me-1"></i>LIVE:
-              </strong>
-              <span class="text-white ms-1">{{ aiLiveStatusText || aiTradePlan.Headline }}</span>
-            </div>
-
-            <!-- Multi-Stage Levels Grid: SL | TP1 | TP2 | TP3 -->
-            <div class="row g-1 mb-1 text-center">
-              <div class="col-3 p-1 rounded" style="background: rgba(251, 113, 133, 0.1); border: 1px solid rgba(251, 113, 133, 0.35);">
-                <div class="text-secondary" style="font-size: 0.58rem;">AI SL</div>
-                <div class="fw-bold" style="color: #FB7185;">{{ aiTradePlan.SuggestedSl | number:'1.2-2' }}</div>
-              </div>
-              <div class="col-3 p-1 rounded" style="background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.35);">
-                <div class="text-secondary" style="font-size: 0.58rem;">TP1 ({{ aiTradePlan.Tp1ClosePercent || 40 }}%)</div>
-                <div class="fw-bold text-info">{{ aiTradePlan.SuggestedTp1 | number:'1.2-2' }}</div>
-              </div>
-              <div class="col-3 p-1 rounded" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35);">
-                <div class="text-secondary" style="font-size: 0.58rem;">TP2 ({{ aiTradePlan.Tp2ClosePercent || 30 }}%)</div>
-                <div class="fw-bold text-success">{{ aiTradePlan.SuggestedTp2 | number:'1.2-2' }}</div>
-              </div>
-              <div class="col-3 p-1 rounded" style="background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.35);">
-                <div class="text-secondary" style="font-size: 0.58rem;">TP3 ({{ aiTradePlan.RemainingRunnerPercent || 30 }}%)</div>
-                <div class="fw-bold" style="color: #34D399;">{{ aiTradePlan.SuggestedTp3 | number:'1.2-2' }}</div>
-              </div>
-            </div>
-
-            <!-- Max Potential + Trail SL Strip -->
-            <div class="d-flex align-items-center justify-content-between px-2 py-1 rounded mb-2"
-                 style="background: #131722; border: 1px solid #1F2430; font-size: 0.64rem;">
-              <span class="text-secondary">Trail SL: <strong class="text-warning">{{ aiTradePlan.TrailingSl | number:'1.2-2' }}</strong></span>
-              <span class="text-secondary">Max Potential: <strong style="color: #A78BFA;">{{ aiTradePlan.ExtendedTarget | number:'1.2-2' }}</strong></span>
-            </div>
-
-            <!-- Hold / Partial Book / Exit Rules -->
-            <div class="d-flex flex-column gap-1 mb-2" style="font-size: 0.64rem; line-height: 1.3;">
-              <div class="text-success"><strong>Hold:</strong> <span class="text-light">{{ aiTradePlan.HoldSignal }}</span></div>
-              <div class="text-warning"><strong>Partial Book:</strong> <span class="text-light">{{ aiTradePlan.PartialBookSignal }}</span></div>
-              <div class="text-danger"><strong>Full Exit:</strong> <span class="text-light">{{ aiTradePlan.FullExitSignal || aiTradePlan.ExitTrigger }}</span></div>
-            </div>
-
-            <!-- AI Chart Analyst (SMC + Personal Brain Structured Report) -->
-            <div *ngIf="aiChartAnalystReport" class="p-2 rounded mb-2" style="background: rgba(15, 23, 42, 0.85); border: 1px solid #1F2430; font-size: 0.62rem;">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <strong class="text-info"><i class="bi bi-diagram-3 me-1"></i>SMC Chart Analyst</strong>
-                <span class="badge"
-                      [ngClass]="aiChartAnalystReport.FinalVerdict === 'Valid' ? 'bg-success text-dark' : (aiChartAnalystReport.FinalVerdict === 'Invalid' ? 'bg-danger text-white' : 'bg-warning text-dark')">
-                  {{ aiChartAnalystReport.FinalVerdict }} ({{ aiChartAnalystReport.Confidence }}%)
-                </span>
-              </div>
-              <div class="text-light mb-1">
-                <strong>HTF ({{ aiChartAnalystReport.HigherTimeframe }}):</strong> {{ aiChartAnalystReport.HigherTimeframeBias }}
-                &middot; <strong>Market:</strong> {{ aiChartAnalystReport.IndependentMarketBias }}
-                <span *ngIf="aiChartAnalystReport.DataFreshnessGrade" class="badge ms-1"
-                      [ngClass]="aiChartAnalystReport.IsDataStale ? 'bg-warning text-dark' : 'bg-info-subtle text-info'">
-                  {{ aiChartAnalystReport.DataFreshnessGrade }}
-                </span>
-              </div>
-              <div class="text-secondary mb-1">{{ aiChartAnalystReport.MarketStructure }}</div>
-              <div class="text-info mb-1" *ngIf="aiChartAnalystReport.ChronologicalNarrative">
-                <strong>Timeline:</strong> {{ aiChartAnalystReport.ChronologicalNarrative }}
-              </div>
-              <div class="text-secondary mb-1" *ngIf="aiChartAnalystReport.LiquidityConditions">
-                <strong>Liquidity:</strong> {{ aiChartAnalystReport.LiquidityConditions }}
-              </div>
-              <div class="text-light mb-1" *ngIf="aiChartAnalystReport.SuggestedEntry || aiChartAnalystReport.InvalidationLevel">
-                <span *ngIf="aiChartAnalystReport.SuggestedEntry"><strong>Setup Entry:</strong> {{ aiChartAnalystReport.SuggestedEntry | number:'1.2-4' }}</span>
-                <span *ngIf="aiChartAnalystReport.TargetZones?.length"> &middot; <strong>TP1:</strong> {{ aiChartAnalystReport.TargetZones[0] | number:'1.2-4' }}</span>
-                <span *ngIf="aiChartAnalystReport.InvalidationLevel" class="text-danger"> &middot; <strong>Inval:</strong> {{ aiChartAnalystReport.InvalidationLevel | number:'1.2-4' }}</span>
-              </div>
-              <div class="d-flex flex-wrap gap-1 mb-1" *ngIf="chartKeyZones.length">
-                <span *ngFor="let z of chartKeyZones"
-                      class="badge bg-dark border border-secondary text-light">
-                  {{ z.ZoneType }} ({{ z.Direction }}) &#64; {{ z.Midpoint | number:'1.2-2' }}
-                </span>
-              </div>
-              <div class="text-info mb-1">
-                <strong>Brain Alignment:</strong> {{ aiChartAnalystReport.PersonalStrategyCompatibility }}
-              </div>
-              <div *ngIf="aiChartAnalystReport.MissingConfirmations?.length" class="text-warning">
-                <strong>Missing:</strong> {{ aiChartAnalystReport.MissingConfirmations.join(', ') }}
-              </div>
-            </div>
-
-            <!-- Actions Footer -->
-            <div class="d-flex align-items-center justify-content-between pt-1 border-top border-secondary" style="border-color: #1F2430 !important; font-size: 0.63rem;">
-              <span class="text-muted text-truncate" style="max-width: 170px;" [title]="aiTradePlan.Rationale">
-                {{ aiTradePlan.Source }} &middot; {{ aiTradePlan.Confidence }}%
-              </span>
-              <div class="d-flex gap-1">
-                <button type="button" class="btn btn-xs btn-outline-info py-0 px-2" (click)="plotAiPlanAsRrBox()" title="Draw Editable RR Box from AI SL/Max">
-                  Plot RR
-                </button>
-                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" (click)="stopAiMonitor()" title="Turn Off AI Monitor">
-                  Off
-                </button>
-              </div>
-            </div>
-          </ng-container>
-        </div>
-
-        <!-- Empty Candle Data Fallback Banner -->
-        <div *ngIf="!hasCandleData && !isLoading"
-             class="position-absolute top-50 start-50 translate-middle p-4 rounded shadow-lg text-center font-mono"
-             style="z-index: 80; background: rgba(11, 14, 20, 0.95); border: 1px solid #1F2430; max-width: 440px;">
-          <i class="bi bi-graph-up text-info fs-2 mb-2 d-block"></i>
-          <h6 class="text-white fw-bold mb-1">No Historical Candles Loaded for {{ selectedSymbol }}</h6>
-          <p class="small text-muted mb-3">{{ apiStatusDetail }} Import an MT5 CSV, start Live Stream, or load sample candles.</p>
-          <div class="d-flex justify-content-center gap-2 flex-wrap">
-            <button type="button" class="btn btn-sm btn-outline-info" (click)="retryLoadMarketData()">
-              <i class="bi bi-arrow-clockwise me-1"></i>Retry API
-            </button>
-            <button type="button" class="btn btn-sm btn-primary" (click)="loadSampleArchive()">
-              <i class="bi bi-database me-1"></i>Load Sample Candles
-            </button>
           </div>
         </div>
       </div>
+
+      <!-- Right 30% Section: Deeepr-Style AI Position Analysis Terminal -->
+      <div class="deeepr-ai-panel-container h-100 border-start font-mono p-3"
+           style="width: 30%; min-width: 320px; background: #0B0E14; border-color: #1F2430 !important; overflow-y: auto;">
+
+        <!-- Header: Title, Live Status & Action Buttons -->
+        <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom" style="border-color: #1F2430 !important;">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-cpu-fill text-cyan fs-5" style="color: #22D3EE;"></i>
+            <div>
+              <h6 class="m-0 fw-bold text-white" style="font-size: 0.88rem; letter-spacing: 0.03em;">AI POSITION ANALYSIS</h6>
+              <span class="text-muted" style="font-size: 0.65rem;">Smart Money Concepts &amp; Decision Engine</span>
+            </div>
+          </div>
+          <button type="button"
+                  class="btn btn-sm font-mono d-flex align-items-center gap-1 px-2"
+                  (click)="analyzeLiveChartNow()"
+                  [disabled]="aiPlanLoading"
+                  style="font-size: 0.72rem; height: 26px; background: rgba(34, 211, 238, 0.16); border: 1px solid rgba(34, 211, 238, 0.55); color: #67E8F9;">
+            <i class="bi bi-stars" [class.spin]="aiPlanLoading"></i>
+            <span>{{ aiPlanLoading ? 'Analyzing...' : 'Run Analysis' }}</span>
+          </button>
+        </div>
+
+        <!-- Section 1: Market Regime & Directional Bias -->
+        <div class="p-2.5 rounded mb-3" style="background: rgba(15, 23, 42, 0.7); border: 1px solid #1F2430;">
+          <div class="text-secondary mb-1 fw-semibold" style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em;">
+            <i class="bi bi-compass me-1 text-info"></i>Market Regime &amp; Bias
+          </div>
+          <div class="d-flex align-items-center justify-content-between">
+            <span class="fw-bold text-white" style="font-size: 0.82rem;">
+              {{ aiChartAnalystReport?.IndependentMarketBias || (aiTradePlan?.Side ? aiTradePlan.Side + ' BIAS' : 'NEUTRAL / EVALUATING') }}
+            </span>
+            <span class="badge"
+                  [ngClass]="aiChartAnalystReport?.HigherTimeframeBias?.includes('BULL') ? 'bg-success text-dark' : (aiChartAnalystReport?.HigherTimeframeBias?.includes('BEAR') ? 'bg-danger text-white' : 'bg-secondary text-white')"
+                  style="font-size: 0.65rem;">
+              HTF: {{ aiChartAnalystReport?.HigherTimeframeBias || 'Consolidation' }}
+            </span>
+          </div>
+          <div *ngIf="aiChartAnalystReport?.MarketStructure" class="text-muted mt-1" style="font-size: 0.68rem; line-height: 1.35;">
+            {{ aiChartAnalystReport.MarketStructure }}
+          </div>
+        </div>
+
+        <!-- Section 2: Decision Verdict & Quality Score -->
+        <div class="p-3 rounded mb-3 text-center position-relative"
+             [style.background]="aiEffectiveVerdict === 'LONG' ? 'rgba(8, 153, 129, 0.1)' : (aiEffectiveVerdict === 'SHORT' ? 'rgba(242, 54, 69, 0.1)' : 'rgba(30, 41, 59, 0.5)')"
+             [style.border]="aiEffectiveVerdict === 'LONG' ? '1px solid rgba(8, 153, 129, 0.4)' : (aiEffectiveVerdict === 'SHORT' ? '1px solid rgba(242, 54, 69, 0.4)' : '1px solid #1F2430')">
+
+          <div class="text-secondary mb-1" style="font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.05em;">AI DECISION VERDICT</div>
+          <div class="d-flex align-items-center justify-content-center gap-2 mb-1">
+            <span class="display-6 fw-extrabold"
+                  [ngClass]="aiEffectiveVerdict === 'LONG' ? 'text-success' : (aiEffectiveVerdict === 'SHORT' ? 'text-danger' : 'text-warning')"
+                  style="font-size: 1.6rem; letter-spacing: 0.04em;">
+              {{ aiEffectiveVerdict }}
+            </span>
+            <span class="badge py-1 px-2"
+                  [ngClass]="aiSetupQuality && aiSetupQuality >= 75 ? 'bg-success text-dark' : (aiSetupQuality && aiSetupQuality >= 50 ? 'bg-info text-dark' : 'bg-secondary text-white')"
+                  style="font-size: 0.72rem;">
+              {{ aiSetupQuality ? (aiSetupQuality + '% Confidence') : 'No signal' }}
+            </span>
+          </div>
+
+          <!-- Quality Score & Planned Risk/Reward -->
+          <div class="row g-2 mt-2 pt-2 border-top" style="border-color: rgba(255,255,255,0.08) !important; font-size: 0.72rem;">
+            <div class="col-6 border-end" style="border-color: rgba(255,255,255,0.08) !important;">
+              <div class="text-muted" style="font-size: 0.62rem;">SETUP QUALITY</div>
+              <div class="fw-bold text-white">{{ aiSetupQuality ? (aiSetupQuality + '/100') : '--' }}</div>
+            </div>
+            <div class="col-6">
+              <div class="text-muted" style="font-size: 0.62rem;">PLANNED R:R</div>
+              <div class="fw-bold text-info">1 : {{ aiPlannedRiskReward ? (aiPlannedRiskReward | number:'1.1-2') : '--' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Smart Money Concepts (BOS / CHOCH / FVG / OB / Liquidity) -->
+        <div class="p-2.5 rounded mb-3" style="background: rgba(15, 23, 42, 0.7); border: 1px solid #1F2430;">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="text-secondary fw-semibold" style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em;">
+              <i class="bi bi-layers me-1 text-cyan" style="color: #22D3EE;"></i>SMC Key Zones &amp; Confluence
+            </span>
+            <button type="button" class="btn btn-xs p-0 text-info" (click)="toggleAiSmcOverlays()" title="Toggle SMC Overlays on Chart">
+              <i class="bi" [ngClass]="showAiSmcOverlays ? 'bi-eye-fill' : 'bi-eye-slash'"></i>
+            </button>
+          </div>
+
+          <div *ngIf="chartKeyZones && chartKeyZones.length > 0; else noSmcZones" class="d-flex flex-column gap-1.5">
+            <div *ngFor="let zone of chartKeyZones"
+                 class="p-2 rounded d-flex align-items-center justify-content-between"
+                 style="background: #131722; border: 1px solid #1F2430; font-size: 0.7rem;">
+              <div class="d-flex align-items-center gap-1.5">
+                <span class="badge"
+                      [ngClass]="zone.ZoneType === 'FAIRVALUEGAP' ? 'bg-info text-dark' : (zone.ZoneType === 'ORDERBLOCK' ? 'bg-primary text-white' : 'bg-warning text-dark')"
+                      style="font-size: 0.6rem;">
+                  {{ zone.ZoneType }}
+                </span>
+                <span class="text-light fw-medium">{{ zone.Direction }}</span>
+              </div>
+              <span class="fw-bold text-white">${{ zone.Midpoint | number:'1.2-2' }}</span>
+            </div>
+          </div>
+
+          <ng-template #noSmcZones>
+            <div class="text-muted text-center py-2" style="font-size: 0.68rem;">
+              Run analysis to detect BOS, CHoCH, Fair Value Gaps, and Order Blocks.
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- Section 4: Key Price Levels (Entry, SL, TP1-TP3, Max Target) -->
+        <div class="p-2.5 rounded mb-3" style="background: rgba(15, 23, 42, 0.7); border: 1px solid #1F2430;">
+          <div class="text-secondary mb-2 fw-semibold" style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em;">
+            <i class="bi bi-crosshair me-1 text-warning"></i>Key Execution Levels
+          </div>
+
+          <div class="d-flex flex-column gap-1.5" style="font-size: 0.72rem;">
+            <!-- Suggested Entry -->
+            <div class="d-flex align-items-center justify-content-between p-1.5 rounded" style="background: rgba(41, 98, 255, 0.1); border: 1px solid rgba(41, 98, 255, 0.3);">
+              <span class="text-secondary">Entry Price</span>
+              <strong class="text-white">{{ aiSuggestedEntry ? ('$' + (aiSuggestedEntry | number:'1.2-2')) : '--' }}</strong>
+            </div>
+
+            <!-- Max Target -->
+            <div *ngIf="aiTradePlan?.ExtendedTarget" class="d-flex align-items-center justify-content-between p-1.5 rounded" style="background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.3);">
+              <span class="text-secondary">Max Target</span>
+              <strong class="text-white">${{ aiTradePlan.ExtendedTarget | number:'1.2-2' }}</strong>
+            </div>
+
+            <!-- Stop Loss -->
+            <div class="d-flex align-items-center justify-content-between p-1.5 rounded" style="background: rgba(251, 113, 133, 0.1); border: 1px solid rgba(251, 113, 133, 0.3);">
+              <span style="color: #FB7185;">Stop Loss (SL)</span>
+              <strong style="color: #FB7185;">${{ aiTradePlan?.SuggestedSl ? (aiTradePlan.SuggestedSl | number:'1.2-2') : '--' }}</strong>
+            </div>
+
+            <!-- Take Profit 1 -->
+            <div class="d-flex align-items-center justify-content-between p-1.5 rounded" style="background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.3);">
+              <span class="text-info">TP1 (40%)</span>
+              <strong class="text-info">${{ aiTradePlan?.SuggestedTp1 ? (aiTradePlan.SuggestedTp1 | number:'1.2-2') : '--' }}</strong>
+            </div>
+
+            <!-- Take Profit 2 -->
+            <div class="d-flex align-items-center justify-content-between p-1.5 rounded" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3);">
+              <span class="text-success">TP2 (30%)</span>
+              <strong class="text-success">${{ aiTradePlan?.SuggestedTp2 ? (aiTradePlan.SuggestedTp2 | number:'1.2-2') : '--' }}</strong>
+            </div>
+
+            <!-- Take Profit 3 -->
+            <div class="d-flex align-items-center justify-content-between p-1.5 rounded" style="background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.3);">
+              <span style="color: #34D399;">TP3 / Runner (30%)</span>
+              <strong style="color: #34D399;">${{ aiTradePlan?.SuggestedTp3 ? (aiTradePlan.SuggestedTp3 | number:'1.2-2') : '--' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 5: AI Narrative & Rationale -->
+        <div class="p-2.5 rounded mb-3" style="background: rgba(15, 23, 42, 0.7); border: 1px solid #1F2430;">
+          <div class="text-secondary mb-1.5 fw-semibold" style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em;">
+            <i class="bi bi-chat-left-text me-1 text-primary"></i>AI Narrative &amp; Confluence Rationale
+          </div>
+          <p class="text-light m-0" style="font-size: 0.7rem; line-height: 1.4;">
+            {{ aiTradePlan?.Rationale || aiChartAnalystReport?.ChronologicalNarrative || 'Click "Run Analysis" to generate real-time AI position breakdown and market structure rationale.' }}
+          </p>
+        </div>
+
+      </div>
+
     </div>
 
     <!-- Bottom Range Quick-Zoom & Live Clock Strip (TradingView-Style) -->
