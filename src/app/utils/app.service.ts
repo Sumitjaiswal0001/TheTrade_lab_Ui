@@ -761,4 +761,13 @@ export class AppService {
   generateDailyReport(payload: any = {}) {
     return this.http.post(`${this.apiUrl}reports/daily/generate`, payload, { headers: this.headers });
   }
+
+  getAiMonthlyReport(year?: number, month?: number, accountId?: number) {
+    const params: string[] = [];
+    if (year) params.push(`year=${year}`);
+    if (month) params.push(`month=${month}`);
+    if (accountId && accountId > 0) params.push(`accountId=${accountId}`);
+    const q = params.length ? `?${params.join('&')}` : '';
+    return this.http.get(`${this.apiUrl}ai/monthly-report${q}`, { headers: this.headers });
+  }
 }

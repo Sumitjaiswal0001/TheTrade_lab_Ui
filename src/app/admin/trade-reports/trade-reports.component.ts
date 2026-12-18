@@ -74,6 +74,12 @@ export class TradeReportsComponent implements OnInit {
   public breakdownRows: ReportRow[] = [];
   public breakdownColumnLabel: string = 'CATEGORY';
 
+  // AI Monthly Report State
+  public aiMonthlyLoading: boolean = false;
+  public aiMonthlyReport: any = null;
+  public aiSelectedYear: number = new Date().getFullYear();
+  public aiSelectedMonth: number = new Date().getMonth() + 1;
+
   constructor(
     private appService: AppService,
     private localService: LocalService,
@@ -248,7 +254,25 @@ export class TradeReportsComponent implements OnInit {
 
   public selectTab(tab: string): void {
     this.activeTab = tab;
+    if (tab === 'ai_monthly') {
+      this.loadAiMonthlyReport();
+      return;
+    }
     this.generateBreakdownForActiveTab();
+  }
+
+  public loadAiMonthlyReport(): void {
+    this.aiMonthlyLoading = true;
+    this.appService.getAiMonthlyReport(this.aiSelectedYear, this.aiSelectedMonth, this.selectedAccountId).subscribe({
+      next: (res: any) => {
+        this.aiMonthlyLoading = false;
+        this.aiMonthlyReport = res?.Data || res?.data || res;
+      },
+      error: (err: any) => {
+        this.aiMonthlyLoading = false;
+        this.toastr.error(err?.error?.Message || 'Failed to load AI Monthly Report');
+      }
+    });
   }
 
   private getValidDate(raw: any): Date | null {

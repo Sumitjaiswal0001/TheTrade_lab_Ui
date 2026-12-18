@@ -101,6 +101,9 @@
         <button type="button" class="ftm-nav-pill" [class.active]="activeTab === 'tags'" (click)="selectTab('tags')">
           <span>Tags</span>
         </button>
+        <button type="button" class="ftm-nav-pill" [class.active]="activeTab === 'ai_monthly'" (click)="selectTab('ai_monthly')">
+          <span>✨ AI Monthly Report</span>
+        </button>
       </div>
     </div>
 
@@ -309,6 +312,96 @@
               </tr>
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- VIEW 3: AI MONTHLY REPORT TAB -->
+      <div *ngIf="activeTab === 'ai_monthly'" class="ftm-card p-3 p-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h5 class="mb-0 fw-bold">✨ AI Monthly Trade Analysis &amp; Recommendations</h5>
+            <small class="text-muted" *ngIf="aiMonthlyReport">{{ aiMonthlyReport.MonthLabel }}</small>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <select class="form-select form-select-sm" style="width: auto;" [(ngModel)]="aiSelectedMonth" (change)="loadAiMonthlyReport()">
+              <option [ngValue]="1">Jan</option><option [ngValue]="2">Feb</option><option [ngValue]="3">Mar</option>
+              <option [ngValue]="4">Apr</option><option [ngValue]="5">May</option><option [ngValue]="6">Jun</option>
+              <option [ngValue]="7">Jul</option><option [ngValue]="8">Aug</option><option [ngValue]="9">Sep</option>
+              <option [ngValue]="10">Oct</option><option [ngValue]="11">Nov</option><option [ngValue]="12">Dec</option>
+            </select>
+            <input type="number" class="form-control form-control-sm" style="width: 85px;" [(ngModel)]="aiSelectedYear" (change)="loadAiMonthlyReport()" />
+            <button type="button" class="btn btn-sm btn-primary" (click)="loadAiMonthlyReport()" [disabled]="aiMonthlyLoading">
+              {{ aiMonthlyLoading ? 'Analyzing...' : 'Refresh' }}
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="aiMonthlyLoading" class="text-center py-5 text-muted">
+          <div class="spinner-border spinner-border-sm me-2"></div> Generating AI Monthly Report...
+        </div>
+
+        <div *ngIf="!aiMonthlyLoading && aiMonthlyReport">
+          <div class="row g-2 g-md-3 mb-4">
+            <div class="col-6 col-md-3">
+              <div class="p-3 rounded border border-secondary">
+                <div class="small text-muted">Net PnL</div>
+                <div class="fs-5 fw-bold font-mono" [ngClass]="aiMonthlyReport.NetPnL >= 0 ? 'text-positive' : 'text-negative'">
+                  {{ aiMonthlyReport.NetPnL }}
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="p-3 rounded border border-secondary">
+                <div class="small text-muted">Win Rate</div>
+                <div class="fs-5 fw-bold font-mono">{{ aiMonthlyReport.WinRate }}%</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="p-3 rounded border border-secondary">
+                <div class="small text-muted">Profit Factor</div>
+                <div class="fs-5 fw-bold font-mono">{{ aiMonthlyReport.ProfitFactor }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="p-3 rounded border border-secondary">
+                <div class="small text-muted">Total Trades</div>
+                <div class="fs-5 fw-bold font-mono">{{ aiMonthlyReport.TotalTrades }} ({{ aiMonthlyReport.Wins }}W / {{ aiMonthlyReport.Losses }}L)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-4" *ngIf="aiMonthlyReport.Recommendations?.length">
+            <h6 class="fw-bold mb-2">Actionable Recommendations</h6>
+            <ul class="list-group list-group-flush">
+              <li class="list-group-item bg-transparent border-secondary px-0" *ngFor="let rec of aiMonthlyReport.Recommendations">
+                • {{ rec }}
+              </li>
+            </ul>
+          </div>
+
+          <div *ngIf="aiMonthlyReport.TopSymbols?.length">
+            <h6 class="fw-bold mb-2">Top Symbols</h6>
+            <div class="table-responsive">
+              <table class="table table-sm mb-0">
+                <thead>
+                  <tr>
+                    <th>Symbol</th>
+                    <th class="text-end">Trades</th>
+                    <th class="text-end">Wins</th>
+                    <th class="text-end">Net PnL</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let s of aiMonthlyReport.TopSymbols">
+                    <td class="fw-bold">{{ s.Symbol }}</td>
+                    <td class="text-end font-mono">{{ s.Trades }}</td>
+                    <td class="text-end font-mono">{{ s.Wins }}</td>
+                    <td class="text-end font-mono fw-bold" [ngClass]="s.NetPnL >= 0 ? 'text-positive' : 'text-negative'">{{ s.NetPnL }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
 
