@@ -2162,3 +2162,70 @@ body.theme-dark #main .form-select:focus,
   border-color: #6366F1 !important;
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
 }
+
+/* ========================================================================= */
+/* MOBILE RESPONSIVENESS POLISH (< 768px & < 576px)                         */
+/* ========================================================================= */
+@media (max-width: 767.98px) {
+  html,
+  body {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+  }
+
+  #main {
+    overflow-x: hidden !important;
+    padding: 12px 10px !important;
+  }
+
+  /* Prevent wide tables from breaking mobile layout */
+  .table-responsive,
+  #main .card-body {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Make toast notifications fit cleanly on mobile */
+  .toast-container {
+    max-width: calc(100vw - 24px) !important;
+    right: 12px !important;
+    left: 12px !important;
+  }
+
+  .toast-container .ngx-toastr {
+    width: 100% !important;
+    max-width: 100% !important;
+    font-size: 0.82rem !important;
+    padding: 12px 14px 12px 44px !important;
+  }
+
+  /* Modals fit cleanly */
+  .modal-dialog {
+    margin: 0.5rem !important;
+    max-width: calc(100vw - 1rem) !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  #header {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  #header .search-bar {
+    display: none !important;
+  }
+
+  .card {
+    border-radius: 10px !important;
+  }
+
+  .card-body {
+    padding: 12px !important;
+  }
+
+  .pagetitle h1,
+  h1, h2 {
+    font-size: 1.2rem !important;
+  }
+}
